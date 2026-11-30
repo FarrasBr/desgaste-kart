@@ -1,5 +1,4 @@
-/* Módulo de Acerto do App 3. Veio do app de telemetria (pressao-kart v10).
-   Guarda o acerto de cada kart, o log de alterações e gera o .md no formato do modelo. */
+/* Módulo de Acerto do Kart: acerto de cada kart, log de alterações, importação e o .md no formato do modelo. */
 (function () {
   "use strict";
   var KEY = "kart-app3:acerto";
@@ -101,7 +100,6 @@
   }
 
         /* ---------- datas ---------- */
-        function nowLocalInput() { return toLocalInput(new Date()); }
         function toLocalInput(d) {
           return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
         }

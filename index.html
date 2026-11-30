@@ -164,9 +164,9 @@
         border-radius: 9px;
         background: transparent;
         color: var(--muted);
-        font: 600 15px var(--body);
+        font: 600 14px var(--body);
         cursor: pointer;
-        padding: 0 4px;
+        padding: 0 1px;
       }
       .tabs button[aria-selected="true"] {
         background: var(--surface);
@@ -359,7 +359,7 @@
       .seg button[aria-pressed="true"] {
         background: var(--surface);
         color: var(--ink);
-        box-shadow: inset 0 -2px 0 var(--accent);
+        box-shadow: inset 0 -3px 0 var(--accent);
       }
 
       .primary {
@@ -700,11 +700,6 @@
       .sync-state.ok::before { background: #2e9d57; }
       .sync-state.wait::before { background: #e0a020; }
       .sync-state.err::before { background: var(--accent); }
-      .sync-members {
-        margin: 0 0 12px;
-        padding-left: 20px;
-        font-size: 15px;
-      }
       .sync-invite {
         margin-top: 14px;
         padding: 12px;
@@ -780,8 +775,8 @@
       .onoff.comtexto { flex-wrap: wrap; }
       .onoff.comtexto input[type="text"] { flex: 1 0 100%; margin-top: 0; }
       .onoff .seg { flex: none; margin: 0; }
-      .seg.wide { display: flex; width: 100%; margin-bottom: 12px; }
-      .seg.wide button { flex: 1; }
+      .seg.wide { display: flex; width: 100%; margin: 4px 0 12px; }
+      .seg.wide button { flex: 1; min-width: 0; padding: 0 4px; }
       /* sub-abas de kart dentro do Acerto */
       .subtabs {
         display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 4px; margin: 0 0 12px; padding: 4px;
@@ -816,10 +811,6 @@
       .log-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 600; }
 
       
-      .tabs button { font-size: 14px; padding: 0 1px; }
-      .seg.wide { margin-top: 4px; }
-      .seg.wide button { min-width: 0; padding: 0 4px; }
-      .seg button[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--accent); }
       .savebar span.st { flex: 1; min-width: 0; }
 
       /* ---------- configurações e janelas minimizáveis ---------- */
@@ -854,13 +845,12 @@
       .leitura #b-pick { display: none !important; }
       .leitura #a-form input { opacity: 0.8; }
       .leitura #a-form select { pointer-events: none; opacity: 0.8; }
-      .membro { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+      .membro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
       .membro:last-child { border-bottom: 0; }
       .membro b { font-weight: 600; overflow-wrap: anywhere; }
       .membro small { display: block; color: var(--muted); font-size: 13px; }
       .membro select { width: 150px; flex: none; margin: 0 0 0 auto; min-height: 44px; }
       .membro .ghost { flex: none; min-height: 44px; }
-      .membro { flex-wrap: wrap; }
       .sync-lista { margin-bottom: 12px; }
 
       /* ---------- stint ---------- */
@@ -880,16 +870,27 @@
       .tc .p2 input[type="text"] { font: 700 19px var(--display); }
       input.bad { border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent); }
       .tc-geral { margin: 4px -8px 8px; }
+      .falta-pneu { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
       .tc-geral .tc-h span { white-space: normal; }
       @media (min-width: 680px) { .tcgrid { gap: 14px; margin: 4px 0 14px; } .tc { padding: 10px; } .tc-geral { margin: 4px 0 10px; } }
       .dia-view { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+      details.dia { margin: 10px 0 0; }
+      details.dia:first-child { margin-top: 0; }
       .dia-h {
-        display: flex; align-items: center; justify-content: space-between; gap: 8px;
-        margin: 12px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--soft);
+        list-style: none; display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer;
+        padding: 8px 10px; border-radius: 8px; background: var(--soft);
       }
-      .dia-h:first-child { margin-top: 0; }
-      .dia-h b { display: block; }
-      .dia-h span { display: block; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+      .dia-h::-webkit-details-marker { display: none; }
+      .dia-h::before {
+        content: ""; flex: none; width: 8px; height: 8px; margin: 0 2px;
+        border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+        transform: rotate(-45deg); transition: transform 0.12s;
+      }
+      details.dia[open] > .dia-h::before { transform: rotate(45deg); }
+      @media (prefers-reduced-motion: reduce) { .dia-h::before { transition: none; } }
+      .dia-t b { display: block; }
+      .dia-t span { display: block; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+      .dia-acoes { display: flex; justify-content: flex-end; margin: 8px 0 0; }
       .srow .sinfo.full { flex-basis: 100%; }
       .faltas { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
       .falta { padding: 1px 7px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 12px; font-weight: 600; }
@@ -1051,13 +1052,6 @@
             </label>
           </div>
           <div class="row2">
-            <div>
-              <div class="lbl" id="lbl-track">Pista</div>
-              <div class="seg wide" id="t-track" role="group" aria-labelledby="lbl-track" style="margin-bottom: 12px">
-                <button type="button" data-track="seca" aria-pressed="false">Seca</button>
-                <button type="button" data-track="molhada" aria-pressed="false">Molhada</button>
-              </div>
-            </div>
             <label>Voltas
               <input type="text" id="t-laps" inputmode="numeric" autocomplete="off" placeholder="—" />
             </label>
@@ -1082,7 +1076,7 @@
           <p class="msg" id="t-msg" role="alert"></p>
         </div>
         <div class="savebar calm" id="t-savebar">
-          <span class="st" id="t-status">Tudo é opcional</span>
+          <span class="st" id="t-status">Só o pneu é obrigatório</span>
           <button type="button" class="ghost" id="t-clear">Limpar</button>
           <button type="button" class="primary" id="t-add">Salvar</button>
         </div>
@@ -1536,8 +1530,6 @@
 
         var state = {
           tab: "pneus",
-          brand: BRANDS[0].name,
-          track: "seca",
           hmode: "delta",
           motors: [
             { name: "95", retired: false },
@@ -1734,8 +1726,6 @@
             if (sd.weightCfg) state.weightCfg = sd.weightCfg;
             if (sd.weightSim) state.weightSim = sd.weightSim;
 
-            if (d.track === "seca" || d.track === "molhada")
-              state.track = d.track;
             if (d.hmode === "delta" || d.hmode === "total")
               state.hmode = d.hmode;
             if (d.tab === "pneus" || d.tab === "acerto" || d.tab === "oleo" || d.tab === "estoque" || d.tab === "peso")
@@ -1747,12 +1737,6 @@
               /^\d{4}-\d{2}-\d{2}$/.test(d.lastBackup)
             )
               state.lastBackup = d.lastBackup;
-            if (
-              BRANDS.some(function (b) {
-                return b.name === d.brand;
-              })
-            )
-              state.brand = d.brand;
           } catch (e) {
             /* começa vazio */
           }
@@ -1797,9 +1781,6 @@
         }
         function fmtHM(min) {
           return Math.floor(min / 60) + "h" + String(min % 60).padStart(2, "0");
-        }
-        function parseDec(s) {
-          return parseFloat(String(s).trim().replace(",", "."));
         }
         function parseNonNeg(s) {
           var t = String(s).trim().replace(",", ".");
@@ -1848,6 +1829,7 @@
         ];
         var stints = [], dias = {};
         var editStintId = null, diaEdit = null, diaAtual = null;
+        var diasAbertos = {}; // dia -> aberto/fechado na lista de stints (só nesta sessão)
         var formKartPadrao = window.KartAcerto.kartsAtivos()[0].id, formKart = null;
         var formBrand = null, formSet = null, formTrack = null, horaOutra = false;
         function setLabel(brand, n) {
@@ -1860,9 +1842,6 @@
             if (st.brand === brand && st.set === n && st.setName) return st.setName;
           }
           return n + "° Jogo";
-        }
-        function tireName(e) {
-          return e.brand + " (" + setLabel(e.brand, e.set) + ")";
         }
         function setsOf(brand) {
           var seen = {},
@@ -1883,9 +1862,6 @@
           return out.sort(function (a, b) {
             return a - b;
           });
-        }
-        function trackLabel(t) {
-          return t === "seca" ? "Seca" : t === "molhada" ? "Molhada" : "—";
         }
 
         function renameTireSet(brand, setNum) {
@@ -1932,9 +1908,6 @@
         }
 
         function renderTireForm() {
-          var tb = $("t-track").querySelectorAll("button");
-          for (var ti = 0; ti < tb.length; ti++)
-            tb[ti].setAttribute("aria-pressed", String(tb[ti].dataset.track === formTrack));
 
           var bw = $("t-brands");
           bw.innerHTML = "";
@@ -1994,9 +1967,8 @@
             es.forEach(function (e) {
               var m =
                 map[e.set] ||
-                (map[e.set] = { set: e.set, laps: 0, wet: 0, uses: 0 });
+                (map[e.set] = { set: e.set, laps: 0, uses: 0 });
               m.laps += e.laps;
-              if (e.track === "molhada") m.wet += e.laps;
               m.uses += 1;
               m.last = e.date;
             });
@@ -2014,8 +1986,6 @@
                   '</td><td class="num">' +
                   fmtNum(m.laps) +
                   '</td><td class="num">' +
-                  fmtNum(m.wet) +
-                  '</td><td class="num">' +
                   m.uses +
                   '</td><td class="num">' +
                   fmtDate(m.last) +
@@ -2031,7 +2001,7 @@
                 dot(b.name) +
                 esc(b.name) +
                 "</div><table><thead><tr><th>Jogo</th>" +
-                '<th class="num">Voltas</th><th class="num">Molhada</th><th class="num">Usos</th><th class="num">Último uso</th><th></th></tr></thead><tbody>' +
+                '<th class="num">Voltas</th><th class="num">Usos</th><th class="num">Último uso</th><th></th></tr></thead><tbody>' +
                 rowsHtml +
                 "</tbody></table>";
             }
@@ -2044,7 +2014,7 @@
         }
 
         /* ---------- stints ----------
-           Tudo é opcional: um stint pode ter todos os campos ou nenhum.
+           Só o pneu (marca e jogo) é obrigatório; o resto pode ficar vazio.
            Quando tem jogo e voltas, também vira um registro em state.tires (mesmo id),
            no formato do Desgaste oficial. É só isso que soma no desgaste do jogo. */
         function medidasVazias() {
@@ -2113,8 +2083,6 @@
             out.pressao_geral_psi = { saida: isNum(g.saida) ? g.saida : null, chegada: isNum(g.chegada) ? g.chegada : null };
           // valores de registros antigos, sem momento conhecido
           if (isNum(s.pressaoAntiga)) out.pressaoAntiga = s.pressaoAntiga;
-          if (algum(s.pressaoAntigaRodas)) out.pressaoAntigaRodas = cleanMedidas(s.pressaoAntigaRodas);
-          if (algum(s.tempAntigaRodas)) out.tempAntigaRodas = cleanMedidas(s.tempAntigaRodas);
           return out;
         }
         function loadStints() {
@@ -2187,6 +2155,10 @@
               return db.localeCompare(da) || new Date(b[0].timestamp) - new Date(a[0].timestamp) || b[1] - a[1];
             })
             .map(function (x) { return x[0]; });
+        }
+        // do mais recente para o mais antigo, sem agrupar por dia
+        function stintsRecentes() {
+          return todosStints().slice().sort(function (a, b) { return new Date(b.timestamp) - new Date(a.timestamp); });
         }
         function acharStint(id) {
           return todosStints().filter(function (s) { return s.id === id; })[0] || null;
@@ -2291,7 +2263,9 @@
           $("t-quando-wrap").hidden = false;
           setHoraOutra(false);
           $("st-title").textContent = "Novo stint";
-          $("t-status").textContent = "Tudo é opcional";
+          $("t-status").textContent = "Só o pneu é obrigatório";
+          $("t-brands").classList.remove("falta-pneu");
+          $("t-sets").classList.remove("falta-pneu");
           $("t-savebar").classList.remove("editing");
           $("t-clear").textContent = "Limpar";
           renderFormKart();
@@ -2390,6 +2364,11 @@
           if (tBad) erros.push("Temperatura deve ser um número (ou ficar vazia).");
 
           var old = editStintId ? acharStint(editStintId) : null;
+          // o pneu (marca e jogo) é o único dado obrigatório do stint
+          var semPneu = !formBrand || !isNum(formSet);
+          $("t-brands").classList.toggle("falta-pneu", !formBrand);
+          $("t-sets").classList.toggle("falta-pneu", !!formBrand && !isNum(formSet));
+          if (semPneu) erros.unshift(formBrand ? "Escolha o jogo de pneus." : "Escolha o pneu (marca e jogo).");
           var setName = "";
           if (formBrand && isNum(formSet)) {
             var sets = setsOf(formBrand);
@@ -2450,8 +2429,6 @@
             acerto: acerto,
             obs: $("t-obs").value.trim(),
             pressaoAntiga: old && old.pressaoAntiga,
-            pressaoAntigaRodas: old && old.pressaoAntigaRodas,
-            tempAntigaRodas: old && old.tempAntigaRodas,
           });
           var i = -1;
           stints.forEach(function (x, n) { if (x.id === st.id) i = n; });
@@ -2475,7 +2452,7 @@
           renderTires();
         }
         function repetirSaida() {
-          var ult = todosStints().filter(function (s) { return temPressao(s, "saida"); })[0];
+          var ult = stintsRecentes().filter(function (s) { return temPressao(s, "saida"); })[0];
           if (!ult) { toast("Ainda não há pressão de saída anterior."); return; }
           WHEELS.forEach(function (w) { $("p-s-" + w.id).value = fmtMed(ult.pressao_psi.saida[w.id]); });
           $("p-s-geral").value = fmtMed(geral(ult, "saida"));
@@ -2498,6 +2475,7 @@
         }
         function renderStints() {
           var list = todosStints(), box = $("t-hist");
+          var ultimo = stintsRecentes()[0];
           if (!list.length) {
             box.innerHTML = '<p class="empty">Os stints aparecem aqui depois do primeiro registro.</p>';
             return;
@@ -2523,12 +2501,9 @@
             var partes = [];
             if (s.kart) partes.push(window.KartAcerto.kartNome(s.kart));
             if (s.brand) partes.push(isNum(s.set) ? s.brand + " (" + setLabel(s.brand, s.set) + ")" : s.brand);
-            if (s.track) partes.push(trackLabel(s.track));
             if (isNum(s.laps)) partes.push(s.laps + " voltas");
             var antiga = "";
             if (isNum(s.pressaoAntiga)) antiga += '<span class="smeta">Pressão (registro antigo): ' + fmtMed(s.pressaoAntiga) + " psi</span>";
-            if (s.pressaoAntigaRodas) antiga += '<span class="smeta">Pressão (registro antigo): ' + WHEELS.map(function (w) { return w.id + " " + n(s.pressaoAntigaRodas[w.id]); }).join(" · ") + "</span>";
-            if (s.tempAntigaRodas) antiga += '<span class="smeta">Temp. (registro antigo): ' + WHEELS.map(function (w) { return w.id + " " + n(s.tempAntigaRodas[w.id]); }).join(" · ") + "</span>";
             var f = faltas(s);
             return '<li class="srow' + (s.id === editStintId ? " cur" : "") + '"><div class="sinfo full">' +
               '<span class="sname">' + (s.semHora ? "Sem horário" : window.KartAcerto.fmtDateTime(s.timestamp).slice(11)) + "</span>" +
@@ -2542,19 +2517,22 @@
               '<button type="button" class="del" data-kind="tire" data-id="' + esc(s.id) + '" aria-label="Apagar stint">Apagar</button>' +
               "</div></li>";
           }
-          var html = "", dia = null;
-          list.forEach(function (s, i) {
+          // Cada dia é uma cascata. Começa aberto só o dia mais recente; depois vale o que você abrir ou fechar.
+          var grupos = [], porDia = {};
+          list.forEach(function (s) {
             var key = s.timestamp.slice(0, 10);
-            if (key !== dia) {
-              if (dia) html += "</ul>";
-              var c = dias[key];
-              html += '<div class="dia-h"><div><b>' + fmtDate(key) + "</b><span>" + (c ? diaTexto(c) : "Pista e ambiente não registrados") + "</span></div>" +
-                '<button type="button" class="ghost" data-dia="' + key + '">Editar dia</button></div><ul class="slist">';
-              dia = key;
-            }
-            html += row(s, i === 0);
+            if (!porDia[key]) grupos.push(porDia[key] = { key: key, itens: [] });
+            porDia[key].itens.push(s);
           });
-          box.innerHTML = html + "</ul>";
+          box.innerHTML = grupos.map(function (g, i) {
+            var c = dias[g.key], aberto = g.key in diasAbertos ? diasAbertos[g.key] : i === 0;
+            var n = g.itens.length;
+            return '<details class="dia" data-dia-key="' + g.key + '"' + (aberto ? " open" : "") + ">" +
+              '<summary class="dia-h"><span class="dia-t"><b>' + fmtDate(g.key) + "</b><span>" +
+              n + " stint" + (n > 1 ? "s" : "") + " · " + (c ? diaTexto(c) : "Pista e ambiente não registrados") + "</span></span></summary>" +
+              '<div class="dia-acoes"><button type="button" class="ghost" data-dia="' + g.key + '">Editar dia</button></div>' +
+              '<ul class="slist">' + g.itens.map(function (s) { return row(s, !!ultimo && s.id === ultimo.id); }).join("") + "</ul></details>";
+          }).join("");
         }
 
         /* ---------- condições do dia ---------- */
@@ -3697,7 +3675,7 @@
         function buildCsv(kind) {
           var lines;
           if (kind === "tires") {
-            var cab = ["Data", "Hora", "Kart", "Marca", "Jogo", "Pista", "Voltas", "Pressão antiga (psi)", "Saída geral (psi)", "Chegada geral (psi)"];
+            var cab = ["Data", "Hora", "Kart", "Marca", "Jogo", "Voltas", "Pressão antiga (psi)", "Saída geral (psi)", "Chegada geral (psi)"];
             WHEELS.forEach(function (w) { cab.push("Saída " + w.id + " (psi)"); });
             WHEELS.forEach(function (w) { cab.push("Chegada " + w.id + " (psi)"); });
             WHEELS.forEach(function (w) {
@@ -3706,7 +3684,7 @@
             cab.push("Temp pista (°C)", "Temp ambiente (°C)", "Obs");
             lines = [cab.join(";")];
             function nCsv(v) { return isNum(v) ? csvNum(v) : ""; }
-            todosStints().reverse().forEach(function (s) {
+            stintsRecentes().reverse().forEach(function (s) {
               var dk = s.timestamp.slice(0, 10), c = dias[dk] || {};
               var l = [
                 fmtDate(dk),
@@ -3714,7 +3692,6 @@
                 s.kart ? csvText(window.KartAcerto.kartNome(s.kart)) : "",
                 s.brand ? csvText(s.brand) : "",
                 s.brand && isNum(s.set) ? csvText(setLabel(s.brand, s.set)) : "",
-                s.track ? trackLabel(s.track) : "",
                 isNum(s.laps) ? s.laps : "",
                 nCsv(s.pressaoAntiga),
                 nCsv(geral(s, "saida")),
@@ -3970,31 +3947,26 @@
           r.onload = function () {
             try {
               var obj = JSON.parse(String(r.result).replace(/^\ufeff/, ""));
-              var s;
-              if (obj && obj.app === "kart-pressao" && Array.isArray(obj.registros)) {
-                s = { extra: extraDeTelemetria(obj) };
-              } else {
-                if (
-                  !obj ||
-                  (obj.app !== "desgaste-kart" && obj.app !== "kart-app3") ||
-                  !obj.data ||
-                  typeof obj.data !== "object"
-                )
-                  throw new Error("formato");
-                s = sanitize(obj.data);
-                if (!s.tires && !s.cycles && !s.stock && !s.gear)
-                  throw new Error("vazio");
-                if (obj.app === "kart-app3")
-                  s.extra = {
-                    stints: (Array.isArray(obj.data.stints) ? obj.data.stints : []).map(cleanStint).filter(Boolean),
-                    dias: cleanDias(obj.data.condicoes_dia),
-                    acerto: window.KartAcerto.ler(obj.data.acerto),
-                  };
-              }
+              if (
+                !obj ||
+                (obj.app !== "desgaste-kart" && obj.app !== "kart-app3") ||
+                !obj.data ||
+                typeof obj.data !== "object"
+              )
+                throw new Error("formato");
+              var s = sanitize(obj.data);
+              if (!s.tires && !s.cycles && !s.stock && !s.gear)
+                throw new Error("vazio");
+              if (obj.app === "kart-app3")
+                s.extra = {
+                  stints: (Array.isArray(obj.data.stints) ? obj.data.stints : []).map(cleanStint).filter(Boolean),
+                  dias: cleanDias(obj.data.condicoes_dia),
+                  acerto: window.KartAcerto.ler(obj.data.acerto),
+                };
               pendingImport = s;
             } catch (e) {
               msg.textContent =
-                "Este arquivo não parece ser um backup do Kart, do Desgaste ou da telemetria.";
+                "Este arquivo não parece ser um backup do Kart ou do Desgaste.";
             }
             renderBackupInfo();
           };
@@ -4005,38 +3977,6 @@
           r.readAsText(file);
         }
 
-        // Backup do app de telemetria: as leituras viram stints. A pressão não dizia
-        // o momento da medição, então fica como "registro antigo".
-        function extraDeTelemetria(obj) {
-          var lista = obj.registros.map(function (r) {
-            if (!r || !r.id || !r.timestamp) return null;
-            var temp = {}, antiga = {};
-            WHEELS.forEach(function (w) {
-              var t = r.temp_c && r.temp_c[w.id];
-              if (t && typeof t === "object") temp[w.id] = t;
-              if (isNum(t)) antiga[w.id] = t;
-              if (r.temp_antiga_c && isNum(r.temp_antiga_c[w.id])) antiga[w.id] = r.temp_antiga_c[w.id];
-            });
-            var marca = r.pneu ? "" : null;
-            return cleanStint({
-              id: r.id,
-              timestamp: r.timestamp,
-              kart: r.kart,
-              brand: marca || null,
-              temp_chegada_c: temp,
-              pressaoAntigaRodas: r.pressao_psi,
-              tempAntigaRodas: antiga,
-              acerto: r.acerto,
-              obs: [r.pneu && r.pneu.nome, r.obs].filter(Boolean).join(" · "),
-            });
-          }).filter(Boolean);
-          return {
-            telemetria: true,
-            stints: lista,
-            dias: cleanDias(obj.condicoes_dia),
-            acerto: window.KartAcerto.ler(obj),
-          };
-        }
         function aplicarExtra(ex, substituir) {
           var A = window.KartAcerto;
           if (substituir) {
@@ -4074,7 +4014,7 @@
           if (!pendingImport) return;
           var s = pendingImport,
             report,
-            substituir = bmode === "replace" && !(s.extra && s.extra.telemetria);
+            substituir = bmode === "replace";
           if (substituir) {
             if (!armedReplace) {
               armedReplace = true;
@@ -4453,6 +4393,10 @@
           var b = e.target.closest("button[data-quando]");
           if (b) setHoraOutra(b.dataset.quando === "outro");
         });
+        $("t-hist").addEventListener("toggle", function (e) {
+          var k = e.target.getAttribute && e.target.getAttribute("data-dia-key");
+          if (k) diasAbertos[k] = e.target.open;
+        }, true);
         $("t-hist").addEventListener("click", function (e) {
           var d = e.target.closest("[data-dia]");
           if (d) {
@@ -4496,12 +4440,6 @@
             toggleRetireSet(retBtn.dataset.retB, Number(retBtn.dataset.retS));
             return;
           }
-        });
-        $("t-track").addEventListener("click", function (e) {
-          var b = e.target.closest("button");
-          if (!b) return;
-          formTrack = formTrack === b.dataset.track ? null : b.dataset.track;
-          renderTireForm();
         });
         $("hmode-seg").addEventListener("click", function (e) {
           var b = e.target.closest("button");
