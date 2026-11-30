@@ -759,10 +759,19 @@
       .tree .lv2 > summary { font: 600 20px var(--display); }
       .tree .lv3 > summary { font: 600 18px var(--display); }
       .tree .lv4 > summary { font: 600 15px var(--body); min-height: 44px; }
+      .tree .grupo { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 2px; }
+      .tree .grupo-t { font: 600 15px var(--body); color: var(--ink); }
       .tree details:not(.lv1) { border-top: 1px solid var(--line); }
       .tree .kids { padding: 2px 0 6px 14px; margin-left: 5px; border-left: 2px solid var(--line); }
       .tree .lv1 > .kids { border-left: 0; padding-left: 0; margin-left: 0; }
       .tree label { margin: 8px 0 10px; }
+      /* unidade fixa no fim do campo: digita 95, aparece "95 cm" */
+      .tree .com-un { position: relative; display: block; }
+      .tree .com-un input[type="text"] { padding-right: 84px; }
+      .tree .com-un .un {
+        position: absolute; right: 12px; top: 50%; transform: translateY(-50%); margin-top: 2px;
+        color: var(--muted); font: 600 15px var(--body); pointer-events: none;
+      }
       .tree .hint-p { margin: 4px 0 8px; }
       @media (prefers-reduced-motion: reduce) { .tree summary::before { transition: none; } }
       /* botão ON/OFF (mesmo estilo do seletor do Desgaste do kart) */
@@ -775,7 +784,7 @@
       .seg.wide button { flex: 1; }
       /* sub-abas de kart dentro do Acerto */
       .subtabs {
-        display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 12px; padding: 4px;
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 4px; margin: 0 0 12px; padding: 4px;
         background: var(--soft); border: 1px solid var(--line); border-radius: 12px;
       }
       .subtabs button {
@@ -834,6 +843,26 @@
       .backup *, .backup *::before, .backup *::after { box-sizing: border-box; } /* <details> não repassa a herança */
       .jan-acoes { display: flex; justify-content: flex-end; margin-bottom: 10px; }
 
+      /* ---------- garagem e modo só visualização ---------- */
+      .leitura-aviso {
+        margin: -6px 0 14px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line);
+        background: var(--soft); color: var(--muted); font-size: 14px; font-weight: 600;
+      }
+      .leitura #st-card, .leitura #t-savebar, .leitura #dia-form, .leitura #dia-edit,
+      .leitura [data-stedit], .leitura [data-dia], .leitura #panel-pneus [data-kind],
+      .leitura #a-karts-cfg, .leitura #panel-acerto > .card:not(#a-log-card), .leitura #a-savebar,
+      .leitura #b-pick { display: none !important; }
+      .leitura #a-form input { opacity: 0.8; }
+      .leitura #a-form select { pointer-events: none; opacity: 0.8; }
+      .membro { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+      .membro:last-child { border-bottom: 0; }
+      .membro b { font-weight: 600; overflow-wrap: anywhere; }
+      .membro small { display: block; color: var(--muted); font-size: 13px; }
+      .membro select { width: 150px; flex: none; margin: 0 0 0 auto; min-height: 44px; }
+      .membro .ghost { flex: none; min-height: 44px; }
+      .membro { flex-wrap: wrap; }
+      .sync-lista { margin-bottom: 12px; }
+
       /* ---------- stint ---------- */
       .tcgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 4px -8px 14px; }
       .tc { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 7px; min-width: 0; }
@@ -850,7 +879,9 @@
       }
       .tc .p2 input[type="text"] { font: 700 19px var(--display); }
       input.bad { border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent); }
-      @media (min-width: 680px) { .tcgrid { gap: 14px; margin: 4px 0 14px; } .tc { padding: 10px; } }
+      .tc-geral { margin: 4px -8px 8px; }
+      .tc-geral .tc-h span { white-space: normal; }
+      @media (min-width: 680px) { .tcgrid { gap: 14px; margin: 4px 0 14px; } .tc { padding: 10px; } .tc-geral { margin: 4px 0 10px; } }
       .dia-view { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
       .dia-h {
         display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -868,6 +899,12 @@
       table.lt th:first-child, table.lt td:first-child { text-align: left; font-weight: 600; }
       table.lt tr:last-child td { border-bottom: 0; }
       .editdt { margin-bottom: 12px; }
+      .editdt label { margin-bottom: 0; }
+      .editdt input[type="time"] {
+        display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 8px 12px;
+        font: 500 16px var(--body); color: var(--ink); background: var(--bg);
+        border: 1px solid var(--line); border-radius: 8px; color-scheme: light dark;
+      }
 
       #toast {
         position: fixed;
@@ -963,6 +1000,8 @@
         </button>
       </div>
 
+      <p class="leitura-aviso" id="leitura-aviso" role="status" hidden>Modo só visualização: você pode ver e exportar, mas não alterar os dados.</p>
+
       <!-- PNEUS -->
       <section id="panel-pneus" role="tabpanel" aria-labelledby="tab-pneus">
         <div class="card" id="dia-card">
@@ -989,9 +1028,17 @@
             <h2 id="st-title">Novo stint</h2>
             <button type="button" class="ghost" id="st-repeat">Repetir saída do último</button>
           </div>
-          <label class="editdt" id="t-dt-wrap" hidden>Data e hora
-            <input type="datetime-local" id="t-dt" />
-          </label>
+          <div id="t-quando-wrap">
+            <div class="lbl" id="lbl-quando">Horário do stint</div>
+            <div class="seg wide" id="t-quando" role="group" aria-labelledby="lbl-quando" style="margin-bottom: 12px">
+              <button type="button" data-quando="agora" aria-pressed="true">Agora</button>
+              <button type="button" data-quando="outro" aria-pressed="false">Outro horário</button>
+            </div>
+          </div>
+          <div class="row2 editdt" id="t-dt-wrap" hidden>
+            <label>Data<input type="date" id="t-data" /></label>
+            <label>Hora<input type="time" id="t-hora" /></label>
+          </div>
           <div class="lbl" id="lbl-kart">Kart</div>
           <div class="seg wide" id="t-karts" role="group" aria-labelledby="lbl-kart" style="margin-bottom: 12px"></div>
           <div class="lbl" id="lbl-brand">Marca</div>
@@ -1014,6 +1061,13 @@
             <label>Voltas
               <input type="text" id="t-laps" inputmode="numeric" autocomplete="off" placeholder="—" />
             </label>
+          </div>
+          <div class="tc tc-geral" id="t-geral">
+            <div class="tc-h"><b>Todos</b><span>Pressão geral, quando não medir cada pneu</span></div>
+            <div class="p2">
+              <label>Saída<input type="text" id="p-s-geral" inputmode="decimal" autocomplete="off" placeholder="—" aria-label="Pressão de saída de todos os pneus" /></label>
+              <label>Chegada<input type="text" id="p-c-geral" inputmode="decimal" autocomplete="off" placeholder="—" aria-label="Pressão de chegada de todos os pneus" /></label>
+            </div>
           </div>
           <div class="tcgrid">
             <div class="tc" data-w="DE"></div>
@@ -1056,6 +1110,20 @@
       <!-- ACERTO -->
       <section id="panel-acerto" role="tabpanel" aria-labelledby="tab-acerto" hidden>
         <div class="subtabs" id="a-karts" role="tablist" aria-label="Kart"></div>
+        <details class="card backup" id="a-karts-cfg">
+          <summary>Gerenciar karts</summary>
+          <div id="k-list"></div>
+          <div class="row2" style="margin-top: 12px">
+            <label>Nome do kart
+              <input type="text" id="k-nome" maxlength="40" autocomplete="off" placeholder="Ex.: Praga 2027 (#95)" />
+            </label>
+            <label>Nome no arquivo
+              <input type="text" id="k-arq" maxlength="30" autocomplete="off" placeholder="Ex.: Praga27" />
+            </label>
+          </div>
+          <p class="msg" id="k-msg" role="alert"></p>
+          <button type="button" class="primary" id="k-add">Adicionar kart</button>
+        </details>
         <p class="note" id="a-note"></p>
         <div class="card">
           <div class="actions2" style="margin-top: 0">
@@ -1323,12 +1391,20 @@
             </div>
           </label>
           
+          <div class="lbl" id="lbl-sim-modo">Calcular a partir de</div>
+          <div class="seg wide" id="sim-modo" role="group" aria-labelledby="lbl-sim-modo" style="margin-bottom: 12px">
+            <button type="button" data-modo="comb" aria-pressed="true">Combustível</button>
+            <button type="button" data-modo="alvo" aria-pressed="false">Peso de chegada</button>
+          </div>
           <div class="row2">
             <label>Peso do Piloto (kg)
               <input type="number" id="sim-piloto" step="0.1" value="70">
             </label>
-            <label>Combustível de Saída (L)
+            <label id="sim-comb-wrap">Combustível de Saída (L)
               <input type="number" id="sim-combustivel" step="0.5" value="3">
+            </label>
+            <label id="sim-alvo-wrap" hidden>Peso de Chegada (kg)
+              <input type="number" id="sim-alvo" step="0.1" value="150">
             </label>
           </div>
           <label>Voltas Previstas na Sessão
@@ -1336,10 +1412,11 @@
           </label>
 
           <div class="result-box">
-            <div>Peso de Chegada Estimado</div>
+            <div id="res-titulo">Peso de Chegada Estimado</div>
             <div class="val" id="res-final">0.0 kg</div>
             <div class="sub" id="res-loss">Perda de 0.0 kg em combustível</div>
           </div>
+          <p class="msg" id="res-aviso" role="alert" hidden style="margin: 10px 0 0"></p>
 
           <div style="margin-top: 16px;">
             <div class="detail-row"><span>Kart Limpo:</span> <strong id="det-kart-base">0 kg</strong></div>
@@ -1347,6 +1424,7 @@
             <div class="detail-row"><span>Piloto Equipado:</span> <strong id="det-piloto">0 kg</strong></div>
             <div class="detail-row"><span>Combustível Saída:</span> <strong id="det-comb-in">0 kg</strong></div>
             <div class="detail-row" style="color: var(--accent);"><span>Peso Total de Saída:</span> <strong id="det-total-in">0 kg</strong></div>
+            <div class="detail-row"><span>Combustível na Chegada:</span> <strong id="det-comb-out">0 L</strong></div>
           </div>
         </div>
 
@@ -1476,7 +1554,7 @@
           stock: [],
           lastBackup: "",
           weightCfg: { consumo: 0.099, densidade: 0.73, k1: 80.5, k2: 82.0, l1: 1.0, l2: 2.5, l3: 5.0, l4: 7.5, l5: 10.0 },
-          weightSim: { kartIdx: 1, piloto: 70, comb: 3, voltas: 25, lastrosIdx: [] }
+          weightSim: { kartIdx: 1, piloto: 70, comb: 3, voltas: 25, lastrosIdx: [], modo: "comb", alvo: 150 }
         };
         
         var storageOk = true;
@@ -1630,7 +1708,9 @@
               piloto: isNum(d.weightSim.piloto) ? d.weightSim.piloto : 70,
               comb: isNum(d.weightSim.comb) ? d.weightSim.comb : 3,
               voltas: isNum(d.weightSim.voltas) ? d.weightSim.voltas : 25,
-              lastrosIdx: Array.isArray(d.weightSim.lastrosIdx) ? d.weightSim.lastrosIdx.map(Number) : []
+              lastrosIdx: Array.isArray(d.weightSim.lastrosIdx) ? d.weightSim.lastrosIdx.map(Number) : [],
+              modo: d.weightSim.modo === "alvo" ? "alvo" : "comb",
+              alvo: isNum(d.weightSim.alvo) ? d.weightSim.alvo : 150
             };
           }
           return out;
@@ -1768,8 +1848,8 @@
         ];
         var stints = [], dias = {};
         var editStintId = null, diaEdit = null, diaAtual = null;
-        var formKartPadrao = window.KartAcerto.KARTS[0].id, formKart = null;
-        var formBrand = null, formSet = null, formTrack = null;
+        var formKartPadrao = window.KartAcerto.kartsAtivos()[0].id, formKart = null;
+        var formBrand = null, formSet = null, formTrack = null, horaOutra = false;
         function setLabel(brand, n) {
           for (var i = 0; i < state.tires.length; i++) {
             var e = state.tires[i];
@@ -1993,6 +2073,20 @@
         function algum(o) {
           return !!o && Object.keys(o).some(function (k) { return isNum(o[k]); });
         }
+        function geral(s, momento) {
+          return s.pressao_geral_psi && isNum(s.pressao_geral_psi[momento]) ? s.pressao_geral_psi[momento] : null;
+        }
+        function temPressao(s, momento) {
+          return algum(s.pressao_psi[momento]) || geral(s, momento) !== null;
+        }
+        // Os pneus vazios mostram a pressão geral como dica, para deixar claro o que vale.
+        function dicasGeral() {
+          [["s", "p-s-geral"], ["c", "p-c-geral"]].forEach(function (par) {
+            var v = parseMed($(par[1]).value);
+            var dica = isNum(v) && v > 0 ? fmtMed(v) : "—";
+            WHEELS.forEach(function (w) { $("p-" + par[0] + "-" + w.id).placeholder = dica; });
+          });
+        }
         function cleanStint(s) {
           if (!s || typeof s !== "object" || !s.id || !s.timestamp || isNaN(new Date(s.timestamp))) return null;
           var out = {
@@ -2013,6 +2107,10 @@
             acerto: window.KartAcerto.limpar(s.acerto),
             obs: s.obs ? String(s.obs) : "",
           };
+          // pressão geral: um valor para todos os pneus, guardado à parte dos valores por pneu
+          var g = s.pressao_geral_psi;
+          if (g && (isNum(g.saida) || isNum(g.chegada)))
+            out.pressao_geral_psi = { saida: isNum(g.saida) ? g.saida : null, chegada: isNum(g.chegada) ? g.chegada : null };
           // valores de registros antigos, sem momento conhecido
           if (isNum(s.pressaoAntiga)) out.pressaoAntiga = s.pressaoAntiga;
           if (algum(s.pressaoAntigaRodas)) out.pressaoAntigaRodas = cleanMedidas(s.pressaoAntigaRodas);
@@ -2142,12 +2240,23 @@
           });
         }
         function renderFormKart() {
-          $("t-karts").innerHTML = window.KartAcerto.KARTS.map(function (k) {
+          var ativos = window.KartAcerto.kartsAtivos();
+          function ativo(id) { return ativos.some(function (k) { return k.id === id; }); }
+          if (formKartPadrao && !ativo(formKartPadrao)) formKartPadrao = ativos[0].id;
+          if (!editStintId && formKart && !ativo(formKart)) formKart = formKartPadrao;
+          var opcoes = ativos.slice();
+          // stint antigo de um kart aposentado continua mostrando o kart dele
+          if (editStintId && formKart && !ativo(formKart)) {
+            var apos = window.KartAcerto.KARTS.filter(function (k) { return k.id === formKart; })[0];
+            if (apos) opcoes.push(apos);
+          }
+          $("t-karts").innerHTML = opcoes.map(function (k) {
             return '<button type="button" data-kart="' + esc(k.id) + '" aria-pressed="' + (k.id === formKart ? "true" : "false") + '">' + esc(k.nome) + "</button>";
           }).join("");
           var h;
           if (editStintId) h = "O acerto guardado neste stint não muda ao editar, a menos que você troque o kart.";
           else if (!formKart) h = "Sem kart escolhido, o stint fica sem acerto.";
+          else if (horaOutra) h = "Vai junto o acerto salvo do " + window.KartAcerto.kartNome(formKart) + " que valia nesse horário.";
           else {
             h = "Vai junto o acerto salvo do " + window.KartAcerto.kartNome(formKart) + ".";
             if (window.KartAcerto.temPendencia(formKart)) h += " Há alterações de acerto não salvas nesse kart; elas não entram.";
@@ -2164,6 +2273,9 @@
             $("p-c-" + w.id).value = "";
             TEMP_PONTOS.forEach(function (x) { $("t-" + w.id + "-" + x.id).value = ""; });
           });
+          $("p-s-geral").value = "";
+          $("p-c-geral").value = "";
+          dicasGeral();
           $("t-laps").value = "";
           $("t-obs").value = "";
           $("t-setname").value = "";
@@ -2176,8 +2288,8 @@
           formTrack = null;
           formKart = formKartPadrao;
           limparCampos();
-          $("t-dt-wrap").hidden = true;
-          $("t-dt").value = "";
+          $("t-quando-wrap").hidden = false;
+          setHoraOutra(false);
           $("st-title").textContent = "Novo stint";
           $("t-status").textContent = "Tudo é opcional";
           $("t-savebar").classList.remove("editing");
@@ -2199,10 +2311,14 @@
             $("p-c-" + w.id).value = fmtMed(s.pressao_psi.chegada[w.id]);
             TEMP_PONTOS.forEach(function (x) { $("t-" + w.id + "-" + x.id).value = fmtMed(s.temp_chegada_c[w.id][x.id]); });
           });
+          $("p-s-geral").value = fmtMed(geral(s, "saida"));
+          $("p-c-geral").value = fmtMed(geral(s, "chegada"));
+          dicasGeral();
           $("t-laps").value = isNum(s.laps) ? String(s.laps) : "";
           $("t-obs").value = s.obs || "";
+          $("t-quando-wrap").hidden = true;
           $("t-dt-wrap").hidden = false;
-          $("t-dt").value = s.semHora ? s.timestamp.slice(0, 10) + "T00:00" : window.KartAcerto.toLocalInput(new Date(s.timestamp));
+          setDt(s.semHora ? s.timestamp.slice(0, 10) + "T00:00" : window.KartAcerto.toLocalInput(new Date(s.timestamp)));
           var quando = rotuloData(s);
           $("st-title").textContent = "Editando stint";
           $("t-status").textContent = "Stint de " + quando;
@@ -2212,6 +2328,31 @@
           renderTireForm();
           renderStints();
           $("st-card").scrollIntoView({ block: "start" });
+        }
+        // Stint novo: "Agora" usa a hora do Salvar; "Outro horário" permite lançar um stint
+        // que não foi anotado na hora, com a data e a hora em que ele aconteceu.
+        function setHoraOutra(v) {
+          horaOutra = v;
+          $("t-quando").querySelectorAll("button").forEach(function (b) {
+            b.setAttribute("aria-pressed", String((b.dataset.quando === "outro") === v));
+          });
+          $("t-dt-wrap").hidden = !v;
+          marcarDt(false);
+          setDt(v ? window.KartAcerto.toLocalInput(new Date()) : "");
+          renderFormKart();
+        }
+        // Data e hora ficam em campos separados; juntos formam "AAAA-MM-DDTHH:MM".
+        function getDt() {
+          var d = $("t-data").value, h = $("t-hora").value;
+          return d && h ? d + "T" + h : "";
+        }
+        function setDt(v) {
+          $("t-data").value = v ? v.slice(0, 10) : "";
+          $("t-hora").value = v ? v.slice(11, 16) : "";
+        }
+        function marcarDt(erro) {
+          $("t-data").classList.toggle("bad", erro && !$("t-data").value);
+          $("t-hora").classList.toggle("bad", erro && !$("t-hora").value);
         }
         function rotuloData(s) {
           return s.semHora ? fmtDate(s.timestamp.slice(0, 10)) : window.KartAcerto.fmtDateTime(s.timestamp);
@@ -2244,6 +2385,7 @@
             temp[w.id] = {};
             TEMP_PONTOS.forEach(function (x) { temp[w.id][x.id] = med("t-" + w.id + "-" + x.id, false); });
           });
+          var geralSaida = med("p-s-geral", true), geralChegada = med("p-c-geral", true);
           if (pBad) erros.push("Pressão deve ser um número maior que zero (ou ficar vazia).");
           if (tBad) erros.push("Temperatura deve ser um número (ou ficar vazia).");
 
@@ -2267,15 +2409,21 @@
           }
           var ts, semHora = false;
           if (old) {
-            var dv = $("t-dt").value;
+            var dv = getDt();
             var dvAntes = old.semHora ? old.timestamp.slice(0, 10) + "T00:00" : A.toLocalInput(new Date(old.timestamp));
             if (!dv) {
-              $("t-dt").classList.add("bad");
+              marcarDt(true);
               erros.push("Informe a data e a hora do stint.");
             } else if (dv === dvAntes) {
               ts = old.timestamp;
               semHora = old.semHora;
             } else ts = A.localInputToIso(dv);
+          } else if (horaOutra) {
+            var dvNovo = getDt();
+            if (!dvNovo) {
+              marcarDt(true);
+              erros.push("Informe a data e a hora do stint.");
+            } else ts = A.localInputToIso(dvNovo);
           } else ts = A.nowIso();
           if (erros.length) {
             $("t-msg").textContent = erros.join(" ");
@@ -2284,7 +2432,7 @@
           var acerto = null;
           if (old) {
             acerto = old.kart === formKart ? old.acerto : formKart ? A.acertoEm(formKart, ts) : null;
-          } else if (formKart) acerto = A.salvo(formKart);
+          } else if (formKart) acerto = horaOutra && new Date(ts) < new Date() ? A.acertoEm(formKart, ts) : A.salvo(formKart);
 
           var st = cleanStint({
             id: old ? old.id : uid(),
@@ -2297,6 +2445,7 @@
             track: formTrack,
             laps: laps,
             pressao_psi: { saida: saida, chegada: chegada },
+            pressao_geral_psi: { saida: geralSaida, chegada: geralChegada },
             temp_chegada_c: temp,
             acerto: acerto,
             obs: $("t-obs").value.trim(),
@@ -2312,9 +2461,10 @@
           if (!old) formKartPadrao = formKart;
           if (!saveStints()) return;
           save();
+          var outro = !old && horaOutra;
           resetStintForm();
           renderTires();
-          toast(old ? "Stint atualizado." : "Stint salvo às " + A.fmtDateTime(st.timestamp).slice(11) + ".");
+          toast(old ? "Stint atualizado." : outro ? "Stint de " + A.fmtDateTime(st.timestamp) + " salvo." : "Stint salvo às " + A.fmtDateTime(st.timestamp).slice(11) + ".");
         }
         function deleteTire(id) {
           stints = stints.filter(function (x) { return x.id !== id; });
@@ -2325,9 +2475,11 @@
           renderTires();
         }
         function repetirSaida() {
-          var ult = todosStints().filter(function (s) { return algum(s.pressao_psi.saida); })[0];
+          var ult = todosStints().filter(function (s) { return temPressao(s, "saida"); })[0];
           if (!ult) { toast("Ainda não há pressão de saída anterior."); return; }
           WHEELS.forEach(function (w) { $("p-s-" + w.id).value = fmtMed(ult.pressao_psi.saida[w.id]); });
+          $("p-s-geral").value = fmtMed(geral(ult, "saida"));
+          dicasGeral();
           toast("Saída de " + rotuloData(ult) + " copiada.");
         }
         function faltas(s) {
@@ -2335,8 +2487,8 @@
           if (!s.kart) f.push("Sem kart");
           if (!s.brand || !isNum(s.set)) f.push("Sem jogo");
           if (!isNum(s.laps)) f.push("Sem voltas");
-          if (!algum(s.pressao_psi.saida)) f.push("Sem saída");
-          if (!algum(s.pressao_psi.chegada)) f.push("Sem chegada");
+          if (!temPressao(s, "saida")) f.push("Sem saída");
+          if (!temPressao(s, "chegada")) f.push("Sem chegada");
           if (!WHEELS.some(function (w) { return algum(s.temp_chegada_c[w.id]); })) f.push("Sem temp.");
           return f;
         }
@@ -2352,12 +2504,17 @@
           }
           function n(v) { return fmtMed(v) || "—"; }
           function row(s, primeiro) {
-            var temMed = algum(s.pressao_psi.saida) || algum(s.pressao_psi.chegada) ||
+            var temGeral = !!s.pressao_geral_psi;
+            var temMed = temGeral || algum(s.pressao_psi.saida) || algum(s.pressao_psi.chegada) ||
               WHEELS.some(function (w) { return algum(s.temp_chegada_c[w.id]); });
             var tabela = temMed
               ? '<div class="scroll"><table class="lt"><thead><tr><th>Roda</th><th>Saída</th><th>Cheg.</th>' +
                 TEMP_PONTOS.map(function (x) { return "<th>" + x.curto + "</th>"; }).join("") +
                 "</tr></thead><tbody>" +
+                (temGeral
+                  ? "<tr><td>Todos</td><td>" + n(geral(s, "saida")) + "</td><td>" + n(geral(s, "chegada")) + "</td>" +
+                    TEMP_PONTOS.map(function () { return "<td></td>"; }).join("") + "</tr>"
+                  : "") +
                 WHEELS.map(function (w) {
                   return "<tr><td>" + w.id + "</td><td>" + n(s.pressao_psi.saida[w.id]) + "</td><td>" + n(s.pressao_psi.chegada[w.id]) + "</td>" +
                     TEMP_PONTOS.map(function (x) { return "<td>" + n(s.temp_chegada_c[w.id][x.id]) + "</td>"; }).join("") + "</tr>";
@@ -3328,6 +3485,17 @@
           $("sim-piloto").value = state.weightSim.piloto;
           $("sim-combustivel").value = state.weightSim.comb;
           $("sim-voltas").value = state.weightSim.voltas;
+          $("sim-alvo").value = isNum(state.weightSim.alvo) ? state.weightSim.alvo : 150;
+          mostrarModoPeso();
+        }
+        function mostrarModoPeso() {
+          var alvo = state.weightSim.modo === "alvo";
+          $("sim-modo").querySelectorAll("button").forEach(function (b) {
+            b.setAttribute("aria-pressed", String((b.dataset.modo === "alvo") === alvo));
+          });
+          $("sim-comb-wrap").hidden = alvo;
+          $("sim-alvo-wrap").hidden = !alvo;
+          $("res-titulo").textContent = alvo ? "Combustível de Saída Necessário" : "Peso de Chegada Estimado";
         }
         function saveWeightCfg() {
           state.weightCfg = {
@@ -3348,8 +3516,8 @@
         function renderPesoSelects() {
           var kSelect = $("sim-kart");
           kSelect.innerHTML = 
-            '<option value="1">Praga (' + state.weightCfg.k1 + ' kg)</option>' +
-            '<option value="2">Mega (' + state.weightCfg.k2 + ' kg)</option>';
+            '<option value="1">Praga (' + fmtNum(state.weightCfg.k1) + ' kg)</option>' +
+            '<option value="2">Mega (' + fmtNum(state.weightCfg.k2) + ' kg)</option>';
           
           kSelect.value = state.weightSim.kartIdx || 1;
 
@@ -3361,7 +3529,7 @@
             lContainer.innerHTML += 
               '<label class="chk-label">' +
                 '<input type="checkbox" id="cb-l'+i+'" class="sim-cb" value="' + val + '" ' + isChecked + '> ' +
-                'Conjunto ' + i + ' (' + val + ' kg)' +
+                'Conjunto ' + i + ' (' + fmtNum(val) + ' kg)' +
               '</label>';
           }
           
@@ -3381,37 +3549,81 @@
                 piloto: parseFloat($("sim-piloto").value) || 0,
                 comb: parseFloat($("sim-combustivel").value) || 0,
                 voltas: parseFloat($("sim-voltas").value) || 0,
-                lastrosIdx: lastrosIdx
+                lastrosIdx: lastrosIdx,
+                modo: state.weightSim.modo === "alvo" ? "alvo" : "comb",
+                alvo: parseFloat($("sim-alvo").value) || 0
             };
             save();
             calcPeso();
         }
+        /* Saída = kart + lastro + piloto + combustível de saída (L × densidade).
+           Chegada = saída − combustível gasto (consumo × voltas × densidade).
+           O gasto nunca passa do combustível colocado: se passar, o app avisa. */
+        function kg(n, casas) {
+          return n.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas }) + " kg";
+        }
         function calcPeso() {
             var cfg = state.weightCfg;
             var sim = state.weightSim;
-            
+            function pos(n) { return isNum(n) && n > 0 ? n : 0; }
+
             var pesoLastro = 0;
             sim.lastrosIdx.forEach(function(i) {
-                pesoLastro += cfg["l"+i];
+                pesoLastro += pos(cfg["l"+i]);
             });
-            
-            var pesoKart = sim.kartIdx === 2 ? cfg.k2 : cfg.k1;
-            var pesoCombustivelSaida = sim.comb * cfg.densidade;
-            var totalSaida = pesoKart + pesoLastro + sim.piloto + pesoCombustivelSaida;
-            
-            var litrosGastos = cfg.consumo * sim.voltas;
-            var pesoPerdido = litrosGastos * cfg.densidade;
-            
+
+            var pesoKart = pos(sim.kartIdx === 2 ? cfg.k2 : cfg.k1);
+            var piloto = pos(sim.piloto), litrosSaida = pos(sim.comb), dens = pos(cfg.densidade);
+            var porAlvo = sim.modo === "alvo";
+            if (porAlvo) {
+              /* Peso de chegada escolhido: combustível de saída =
+                 (chegada − kart − lastro − piloto) ÷ densidade + consumo × voltas. */
+              var semComb = pesoKart + pesoLastro + piloto;
+              var sobraAlvo = dens > 0 ? (pos(sim.alvo) - semComb) / dens : 0;
+              var gastoAlvo = pos(cfg.consumo) * pos(sim.voltas);
+              if (dens <= 0 || sobraAlvo < 0) {
+                $("res-final").textContent = "—";
+                $("res-loss").textContent = "Sem combustível o kart já chega com " + kg(semComb, 1) + ".";
+                $("res-aviso").hidden = false;
+                $("res-aviso").textContent = dens <= 0
+                  ? "Informe a densidade do combustível nos parâmetros fixos."
+                  : "O peso de chegada escolhido (" + kg(pos(sim.alvo), 1) + ") é menor que kart + lastro + piloto (" + kg(semComb, 1) + ").";
+                $("det-kart-base").textContent = kg(pesoKart, 1);
+                $("det-lastro").textContent = kg(pesoLastro, 1);
+                $("det-piloto").textContent = kg(piloto, 1);
+                $("det-comb-in").textContent = "—";
+                $("det-total-in").textContent = "—";
+                $("det-comb-out").textContent = "—";
+                return;
+              }
+              litrosSaida = sobraAlvo + gastoAlvo;
+            }
+            var pesoCombustivelSaida = litrosSaida * dens;
+            var totalSaida = pesoKart + pesoLastro + piloto + pesoCombustivelSaida;
+
+            var litrosPrevistos = pos(cfg.consumo) * pos(sim.voltas);
+            var litrosGastos = Math.min(litrosPrevistos, litrosSaida);
+            var pesoPerdido = litrosGastos * dens;
+            var litrosChegada = litrosSaida - litrosGastos;
             var totalChegada = totalSaida - pesoPerdido;
 
-            $("res-final").textContent = totalChegada.toFixed(1) + " kg";
-            $("res-loss").textContent = "Gasto de " + litrosGastos.toFixed(2) + "L (" + pesoPerdido.toFixed(2) + " kg) na pista";
-            
-            $("det-kart-base").textContent = pesoKart.toFixed(1) + " kg";
-            $("det-lastro").textContent = pesoLastro.toFixed(1) + " kg";
-            $("det-piloto").textContent = sim.piloto.toFixed(1) + " kg";
-            $("det-comb-in").textContent = pesoCombustivelSaida.toFixed(2) + " kg";
-            $("det-total-in").textContent = totalSaida.toFixed(1) + " kg";
+            $("res-final").textContent = porAlvo
+              ? fmtNum(Math.round(litrosSaida * 100) / 100) + " L"
+              : kg(totalChegada, 1);
+            $("res-loss").textContent = "Gasto de " + fmtNum(Math.round(litrosGastos * 100) / 100) + " L (" + kg(pesoPerdido, 2) + ") na pista";
+            var falta = litrosPrevistos - litrosSaida;
+            $("res-aviso").hidden = !(falta > 0.0001);
+            $("res-aviso").textContent = falta > 0.0001
+              ? "O combustível acaba antes do fim: as voltas previstas gastam " + fmtNum(Math.round(litrosPrevistos * 100) / 100) +
+                " L, faltam " + fmtNum(Math.round(falta * 100) / 100) + " L."
+              : "";
+
+            $("det-kart-base").textContent = kg(pesoKart, 1);
+            $("det-lastro").textContent = kg(pesoLastro, 1);
+            $("det-piloto").textContent = kg(piloto, 1);
+            $("det-comb-in").textContent = (porAlvo ? fmtNum(Math.round(litrosSaida * 100) / 100) + " L (" + kg(pesoCombustivelSaida, 2) + ")" : kg(pesoCombustivelSaida, 2));
+            $("det-total-in").textContent = kg(totalSaida, 1);
+            $("det-comb-out").textContent = fmtNum(Math.round(litrosChegada * 100) / 100) + " L (" + kg(litrosChegada * dens, 2) + ")";
         }
 
         function setSview(v) {
@@ -3485,7 +3697,7 @@
         function buildCsv(kind) {
           var lines;
           if (kind === "tires") {
-            var cab = ["Data", "Hora", "Kart", "Marca", "Jogo", "Pista", "Voltas", "Pressão antiga (psi)"];
+            var cab = ["Data", "Hora", "Kart", "Marca", "Jogo", "Pista", "Voltas", "Pressão antiga (psi)", "Saída geral (psi)", "Chegada geral (psi)"];
             WHEELS.forEach(function (w) { cab.push("Saída " + w.id + " (psi)"); });
             WHEELS.forEach(function (w) { cab.push("Chegada " + w.id + " (psi)"); });
             WHEELS.forEach(function (w) {
@@ -3505,6 +3717,8 @@
                 s.track ? trackLabel(s.track) : "",
                 isNum(s.laps) ? s.laps : "",
                 nCsv(s.pressaoAntiga),
+                nCsv(geral(s, "saida")),
+                nCsv(geral(s, "chegada")),
               ];
               WHEELS.forEach(function (w) { l.push(nCsv(s.pressao_psi.saida[w.id])); });
               WHEELS.forEach(function (w) { l.push(nCsv(s.pressao_psi.chegada[w.id])); });
@@ -3962,6 +4176,7 @@
             $("panel-" + t).hidden = v || t !== state.tab;
           });
           $("cfg-open").setAttribute("aria-expanded", String(v));
+          $("leitura-aviso").hidden = v || !document.body.classList.contains("leitura");
           window.scrollTo(0, 0);
         }
         function abrirConfig() {
@@ -4014,6 +4229,9 @@
         buildWheelCards();
         resetStintForm();
         renderDia();
+        window.KartAcerto.kartEmStints = function (id) {
+          return todosStints().some(function (s) { return s.kart === id; });
+        };
         window.KartAcerto.onChange = renderFormKart;
         $("o-date").value = todayIso();
         $("m-show-retired").checked = !!state.showRetiredMotors;
@@ -4070,7 +4288,14 @@
             $(id).addEventListener("input", saveWeightCfg);
         });
 
-        var simInputs = ["sim-kart", "sim-piloto", "sim-combustivel", "sim-voltas"];
+        var simInputs = ["sim-kart", "sim-piloto", "sim-combustivel", "sim-voltas", "sim-alvo"];
+        $("sim-modo").addEventListener("click", function (e) {
+          var b = e.target.closest("button[data-modo]");
+          if (!b) return;
+          state.weightSim.modo = b.dataset.modo === "alvo" ? "alvo" : "comb";
+          mostrarModoPeso();
+          saveWeightSimAndCalc();
+        });
         simInputs.forEach(function(id) {
             $(id).addEventListener("input", saveWeightSimAndCalc);
         });
@@ -4222,6 +4447,12 @@
           }
         });
         $("st-repeat").addEventListener("click", repetirSaida);
+        $("p-s-geral").addEventListener("input", dicasGeral);
+        $("p-c-geral").addEventListener("input", dicasGeral);
+        $("t-quando").addEventListener("click", function (e) {
+          var b = e.target.closest("button[data-quando]");
+          if (b) setHoraOutra(b.dataset.quando === "outro");
+        });
         $("t-hist").addEventListener("click", function (e) {
           var d = e.target.closest("[data-dia]");
           if (d) {
@@ -4543,6 +4774,7 @@
           stints.forEach(function (s) { put("stints", s.id, s); });
           Object.keys(dias).forEach(function (k) { put("dias", k, dias[k]); });
           var a = window.KartAcerto.dadosSync();
+          a.karts.forEach(function (k) { put("karts", k.id, k); });
           a.log.forEach(function (e) { put("acertoLog", e.id, e); });
           Object.keys(a.salvos).forEach(function (k) { put("acertoSalvo", k, a.salvos[k]); });
           return out;
@@ -4573,7 +4805,7 @@
                 var c = cleanDias(one)[id];
                 if (c) dias[id] = c;
               }
-            } else if (col === "acertoLog" || col === "acertoSalvo") {
+            } else if (col === "karts" || col === "acertoLog" || col === "acertoSalvo") {
               acerto.push({ col: col, id: id, deleted: !!ch.deleted, data: ch.data });
             }
           });
@@ -4585,7 +4817,35 @@
           // não apaga o que está sendo digitado nas condições do dia
           if (mexeuDia && !$("dia-form").contains(document.activeElement)) renderDia();
         }
+        /* ---------- modo só visualização ----------
+           A proteção real está nas regras do Firestore; aqui a interface bloqueia a edição. */
+        var soLeitura = false;
+        var LIVRE_LEITURA =
+          "summary,[data-stmd],[data-log-md],#t-export,#o-export,#s-export,#g-export,#b-export," +
+          "#t-show-retired,#m-show-retired,#hmode-seg button,#s-view button,#a-karts button," +
+          "#sim-kart,#sim-piloto,#sim-combustivel,#sim-voltas,#sim-alvo,#sim-modo button,#sim-lastros-list input";
+        function bloqueado(alvo) {
+          if (!soLeitura || !alvo || !alvo.closest) return false;
+          var el = alvo.closest("button,input,select,textarea");
+          if (!el || !el.closest("#panel-pneus,#panel-acerto,#panel-oleo,#panel-estoque,#panel-peso,#backup")) return false;
+          return !el.matches(LIVRE_LEITURA);
+        }
+        ["click", "beforeinput", "change"].forEach(function (tipo) {
+          window.addEventListener(tipo, function (e) {
+            if (!bloqueado(e.target)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (tipo === "click") toast("Você está no modo só visualização.");
+          }, true);
+        });
+        function setLeitura(v) {
+          soLeitura = !!v;
+          document.body.classList.toggle("leitura", soLeitura);
+          $("leitura-aviso").hidden = !soLeitura || configAberta;
+          if (soLeitura && editStintId) resetStintForm();
+        }
         window.KartApp = {
+          setLeitura: setLeitura,
           snapshot: syncSnapshot,
           apply: syncApply,
           snapshotExtra: syncSnapshotExtra,

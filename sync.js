@@ -45,7 +45,8 @@
     invite = null,
     busy = false,
     lastBody = "",
-    inviteFromUrl = "";
+    inviteFromUrl = "",
+    inviteRole = "viewer";
 
   var meta = loadMeta();
 
@@ -153,7 +154,11 @@
         e.preventDefault();
       });
       body.addEventListener("change", function (e) {
-        if (e.target && e.target.name === "join-mode") joinMode = e.target.value;
+        if (!e.target) return;
+        if (e.target.name === "join-mode") joinMode = e.target.value;
+        if (e.target.name === "invite-role") inviteRole = e.target.value === "editor" ? "editor" : "viewer";
+        if (e.target.classList.contains("role-sel"))
+          run(salvarPapel(e.target.dataset.uid, e.target.value), "Permissão atualizada.");
       });
     }
 
@@ -272,6 +277,7 @@
       owner: user.uid,
       members: [user.uid],
       names: names,
+      nome: "Minha garagem",
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
     });
     b.set(db.doc("users/" + user.uid), { gid: ref.id });
@@ -294,6 +300,7 @@
           joinCode: code,
         };
         upd["names." + user.uid] = userName(user);
+        upd["roles." + user.uid] = inv.role === "viewer" ? "viewer" : "editor";
         return db.doc("garages/" + inv.gid).update(upd);
       })
       .then(function () {
@@ -314,11 +321,12 @@
       .set({
         gid: gid,
         by: user.uid,
+        role: inviteRole,
         createdAt: firebase.firestore.FieldValue.serverTimestamp(),
         expiresAt: firebase.firestore.Timestamp.fromMillis(exp),
       })
       .then(function () {
-        invite = { code: code, expiresAt: exp };
+        invite = { code: code, expiresAt: exp, role: inviteRole };
       });
   }
   function inviteLink(code) {
@@ -334,6 +342,7 @@
     meta.shadow = {};
     meta.attached = false;
       meta.x2 = null;
+      meta.role = null;
     saveMeta();
     phase = "noGarage";
     view = "main";
@@ -348,6 +357,47 @@
       });
   }
 
+  /* ---------- papéis: dono, editor e só visualização ---------- */
+  function meuPapel() {
+    if (!user || !gid) return null;
+    if (garage) {
+      if (garage.owner === user.uid) return "owner";
+      return (garage.roles && garage.roles[user.uid]) || "editor";
+    }
+    return meta.role || "editor";
+  }
+  function soLeitura() {
+    return meuPapel() === "viewer";
+  }
+  function aplicarPapel() {
+    var p = meuPapel();
+    if (garage && p && meta.role !== p) {
+      meta.role = p;
+      saveMeta();
+    }
+    App.setLeitura(p === "viewer");
+  }
+  function salvarNome() {
+    var nome = ($("sync-gname").value || "").trim().slice(0, 40);
+    if (!nome) {
+      setMsg("Digite o nome da garagem.");
+      return null;
+    }
+    return db.doc("garages/" + gid).update({ nome: nome });
+  }
+  // O dono tira alguém da garagem. Os dados dessa pessoa continuam no aparelho dela.
+  function removerMembro(uid) {
+    var upd = { members: firebase.firestore.FieldValue.arrayRemove(uid) };
+    upd["names." + uid] = firebase.firestore.FieldValue.delete();
+    upd["roles." + uid] = firebase.firestore.FieldValue.delete();
+    return db.doc("garages/" + gid).update(upd);
+  }
+  function salvarPapel(uid, role) {
+    var upd = {};
+    upd["roles." + uid] = role === "viewer" ? "viewer" : "editor";
+    return db.doc("garages/" + gid).update(upd);
+  }
+
   /* ---------- sincronização ---------- */
   function attach(g) {
     detach();
@@ -357,14 +407,17 @@
       meta.shadow = {};
       meta.attached = false;
       meta.x2 = null;
+      meta.role = null;
       saveMeta();
     }
     attached = !!meta.attached;
     phase = "garage";
     view = "main";
+    aplicarPapel();
     render();
     unsubGarage = db.doc("garages/" + g).onSnapshot(function (s) {
       garage = s.exists ? s.data() : null;
+      aplicarPapel();
       render();
     }, onListenError);
     unsubItems = db
@@ -385,6 +438,7 @@
     garage = null;
     attached = false;
     clearTimeout(flushTimer);
+    if (App) App.setLeitura(false);
   }
 
   function onListenError(err) {
@@ -395,6 +449,7 @@
       meta.shadow = {};
       meta.attached = false;
       meta.x2 = null;
+      meta.role = null;
       saveMeta();
       phase = "noGarage";
       view = "main";
@@ -515,7 +570,7 @@
     render();
   }
   function flushExtra() {
-    if (!gid || !db || !user || extraOff) return;
+    if (!gid || !db || !user || extraOff || soLeitura()) return;
     var x = x2();
     if (!x.attached) return;
     var cur = App.snapshotExtra();
@@ -564,6 +619,11 @@
   function flushNow() {
     clearTimeout(flushTimer);
     flushExtra();
+    if (soLeitura()) {
+      dirty = false;
+      render();
+      return;
+    }
     if (!gid || !attached || !db || !user) return;
     dirty = false;
     var cur = App.snapshot();
@@ -612,6 +672,7 @@
     meta.shadow = {};
     meta.attached = false;
       meta.x2 = null;
+      meta.role = null;
     saveMeta();
     attached = false;
     pending = false;
@@ -629,6 +690,7 @@
     if (!online()) return { cls: "wait", text: pending || dirty ? "offline · alterações pendentes" : "offline" };
     if (!attached) return { cls: "wait", text: "conectando…" };
     if (pending || dirty) return { cls: "wait", text: "enviando…" };
+    if (soLeitura()) return { cls: "ok", text: "só visualização" };
     return { cls: "ok", text: "sincronizado" };
   }
 
@@ -713,8 +775,20 @@
 
     // phase === "garage"
     var names = (garage && garage.names) || {};
+    var dono = meuPapel() === "owner";
+    var nomeGaragem = (garage && garage.nome) || "Minha garagem";
+    var ROTULO = { owner: "Dono", editor: "Pode editar", viewer: "Só visualizar" };
     var members = ((garage && garage.members) || []).map(function (id) {
-      return esc(names[id] || "Membro") + (id === user.uid ? " (você)" : "") + (garage.owner === id ? " · dono" : "");
+      var papel = garage.owner === id ? "owner" : (garage.roles && garage.roles[id]) || "editor";
+      var quem = esc(names[id] || "Membro") + (id === user.uid ? " (você)" : "");
+      var ctl =
+        dono && papel !== "owner"
+          ? '<select class="role-sel" data-uid="' + esc(id) + '" aria-label="Permissão de ' + esc(names[id] || "membro") + '">' +
+            '<option value="editor"' + (papel === "editor" ? " selected" : "") + ">Pode editar</option>" +
+            '<option value="viewer"' + (papel === "viewer" ? " selected" : "") + ">Só visualizar</option></select>" +
+            '<button type="button" class="ghost" data-act="remove" data-uid="' + esc(id) + '" aria-label="Remover ' + esc(names[id] || "membro") + ' da garagem">Remover</button>'
+          : "<small>" + ROTULO[papel] + "</small>";
+      return '<div class="membro"><b>' + quem + "</b>" + ctl + "</div>";
     });
     var inv = "";
     if (invite) {
@@ -723,11 +797,13 @@
         '<div class="sync-invite">' +
         '<div class="lbl">Código de convite (vale ' +
         INVITE_DAYS +
-        " dias)</div>" +
+        " dias · " +
+        ROTULO[invite.role] +
+        ")</div>" +
         '<div class="sync-code">' +
         esc(invite.code) +
         "</div>" +
-        '<p class="hint-p">Na outra pessoa: abrir o app → Sincronização → entrar com a conta dela → ' +
+        '<p class="hint-p">Na outra pessoa: abrir o app → engrenagem → Sincronização → entrar com a conta dela → ' +
         "“Tenho um código de convite”. Ou envie o link:</p>" +
         '<p class="hint-p sync-link">' +
         esc(link) +
@@ -737,28 +813,31 @@
         '<button type="button" class="ghost grow" data-act="copy">Copiar link</button>' +
         "</div></div>";
     }
+    var blocoNome = dono
+      ? '<label>Nome da garagem<input type="text" id="sync-gname" maxlength="40" autocomplete="off" value="' + esc(nomeGaragem) + '"></label>' +
+        '<div class="actions2" style="margin: 0 0 14px"><button type="button" class="ghost grow" data-act="save-name">Salvar nome</button></div>'
+      : '<div class="lbl">Garagem</div><p style="margin: 0 0 12px; font-weight: 600">' + esc(nomeGaragem) + "</p>";
+    var blocoConvite = dono
+      ? '<div class="lbl" style="margin-top: 12px">Permissão do próximo convite</div>' +
+        '<label class="chk-label"><input type="radio" name="invite-role" value="viewer"' + (inviteRole === "viewer" ? " checked" : "") + "> Só visualizar</label>" +
+        '<label class="chk-label" style="margin-top: 8px"><input type="radio" name="invite-role" value="editor"' + (inviteRole === "editor" ? " checked" : "") + "> Pode editar</label>" +
+        inv +
+        '<div class="actions2"><button type="button" class="ghost grow" data-act="invite">' +
+        (invite ? "Gerar outro código" : "Convidar alguém") +
+        "</button></div>"
+      : "";
     return (
       who +
+      blocoNome +
       '<div class="lbl">Membros da garagem</div>' +
-      '<ul class="sync-members">' +
-      (members.length
-        ? members
-            .map(function (m) {
-              return "<li>" + m + "</li>";
-            })
-            .join("")
-        : "<li>…</li>") +
-      "</ul>" +
+      '<div class="sync-lista">' +
+      (members.length ? members.join("") : "<p>…</p>") +
+      "</div>" +
       '<p class="hint-p">As alterações são enviadas automaticamente. Sem internet, ficam guardadas e são enviadas quando a conexão voltar. ' +
       "Continue exportando backups de vez em quando.</p>" +
-      inv +
+      blocoConvite +
       '<div class="actions2">' +
-      '<button type="button" class="ghost grow" data-act="invite">' +
-      (invite ? "Gerar outro código" : "Convidar alguém") +
-      "</button>" +
-      "</div>" +
-      '<div class="actions2">' +
-      '<button type="button" class="ghost grow" data-act="leave">Sair da garagem</button>' +
+      (dono ? "" : '<button type="button" class="ghost grow" data-act="leave">Sair da garagem</button>') +
       '<button type="button" class="ghost grow" data-act="signout">Sair da conta</button>' +
       "</div>"
     );
@@ -775,8 +854,16 @@
     if (!body) return;
     var html = bodyHtml();
     if (html !== lastBody) {
+      // não perde o nome que está sendo digitado
+      var gn = $("sync-gname"),
+        digitando = gn && document.activeElement === gn,
+        valor = gn ? gn.value : "";
       lastBody = html;
       body.innerHTML = html;
+      if (digitando && $("sync-gname")) {
+        $("sync-gname").value = valor;
+        $("sync-gname").focus();
+      }
     }
     var bs = body.querySelectorAll("button");
     for (var i = 0; i < bs.length; i++) bs[i].disabled = busy;
@@ -865,6 +952,15 @@
         break;
       case "invite":
         run(createInvite());
+        break;
+      case "remove":
+        var nomeM = (garage && garage.names && garage.names[b.dataset.uid]) || "esta pessoa";
+        if (!confirm("Remover " + nomeM + " da garagem? Os dados dela continuam no aparelho dela, mas deixam de sincronizar.")) break;
+        run(removerMembro(b.dataset.uid), "Membro removido.");
+        break;
+      case "save-name":
+        var pn = salvarNome();
+        if (pn) run(pn, "Nome da garagem atualizado.");
         break;
       case "share":
         navigator.share({ title: "Kart", text: "Convite para a garagem do Kart", url: inviteLink(invite.code) }).catch(function () {});

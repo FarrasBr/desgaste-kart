@@ -5,10 +5,10 @@ rules_version = '2';
 //
 // Quem pode o quê:
 // - users/{uid}: cada pessoa só lê e grava o próprio registro (qual garagem ela usa).
-// - garages/{gid}: só membros leem e alteram. Alguém de fora só pode se adicionar
-//   como membro se tiver um código de convite válido (não expirado) dessa garagem.
-// - garages/{gid}/items: os dados do app. Só membros leem e gravam.
-// - garages/{gid}/kart3: stints, condições do dia e acerto. Só membros leem e gravam.
+// - garages/{gid}: só membros leem. Só o dono altera nome e permissões. Cada membro pode
+//   sair sozinho. Alguém de fora só entra com convite válido, com a permissão do convite.
+// - garages/{gid}/items: os dados do app. Membros leem; quem é "viewer" não grava.
+// - garages/{gid}/kart3: stints, condições do dia e acerto. Mesma regra de items.
 // - invites/{code}: quem sabe o código consegue lê-lo (não dá para listar códigos).
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -22,19 +22,52 @@ service cloud.firestore {
     function isMember(gid) {
       return signedIn() && request.auth.uid in garageDoc(gid).data.members;
     }
+    // Quem não tem papel gravado (membros antigos) continua como editor.
+    function roleIn(data, uid) {
+      return data.get('roles', {}).get(uid, 'editor');
+    }
+    function canWrite(gid) {
+      return isMember(gid) && roleIn(garageDoc(gid).data, request.auth.uid) != 'viewer';
+    }
     function inviteDoc(code) {
       return get(/databases/$(database)/documents/invites/$(code));
     }
     // Entrada na garagem com convite: só pode acrescentar a si mesmo.
     function validJoin(gid) {
-      return request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['members', 'names', 'joinCode'])
+      let invite = inviteDoc(request.resource.data.joinCode).data;
+      let uid = request.auth.uid;
+      return !(uid in resource.data.members)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['members', 'names', 'joinCode', 'roles'])
         && request.resource.data.members.hasAll(resource.data.members)
         && request.resource.data.members.size() == resource.data.members.size() + 1
-        && request.auth.uid in request.resource.data.members
+        && uid in request.resource.data.members
         && request.resource.data.joinCode is string
-        && inviteDoc(request.resource.data.joinCode).data.gid == gid
-        && inviteDoc(request.resource.data.joinCode).data.expiresAt > request.time;
+        && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([uid])
+        && request.resource.data.get('roles', {}).diff(resource.data.get('roles', {})).affectedKeys().hasOnly([uid])
+        && roleIn(request.resource.data, uid) == invite.get('role', 'editor')
+        && invite.gid == gid
+        && invite.expiresAt > request.time;
+    }
+    // Só o dono muda nome e permissões. Ele não pode deixar de ser dono nem sair.
+    function validOwnerUpdate() {
+      return request.auth.uid == resource.data.owner
+        && request.resource.data.owner == resource.data.owner
+        && resource.data.owner in request.resource.data.members
+        && roleIn(request.resource.data, resource.data.owner) != 'viewer'
+        && request.resource.data.get('roles', {}).values().hasOnly(['editor', 'viewer'])
+        && request.resource.data.get('nome', '') is string
+        && request.resource.data.get('nome', '').size() <= 40;
+    }
+    // Um membro pode apenas se retirar da garagem.
+    function validLeave() {
+      let uid = request.auth.uid;
+      return uid in resource.data.members
+        && uid != resource.data.owner
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names', 'roles'])
+        && request.resource.data.members.toSet() == resource.data.members.toSet().difference([uid].toSet())
+        && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([uid])
+        && request.resource.data.get('roles', {}).diff(resource.data.get('roles', {})).affectedKeys().hasOnly([uid]);
     }
 
     match /users/{uid} {
@@ -46,19 +79,17 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.members == [request.auth.uid];
-      allow update: if signedIn() && (
-        (request.auth.uid in resource.data.members
-          && request.resource.data.owner == resource.data.owner)
-        || validJoin(gid)
-      );
+      allow update: if signedIn() && (validOwnerUpdate() || validLeave() || validJoin(gid));
       allow delete: if false;
 
       match /items/{key} {
-        allow read, write: if isMember(gid);
+        allow read: if isMember(gid);
+        allow write: if canWrite(gid);
       }
 
       match /kart3/{key} {
-        allow read, write: if isMember(gid);
+        allow read: if isMember(gid);
+        allow write: if canWrite(gid);
       }
     }
 
@@ -67,7 +98,8 @@ service cloud.firestore {
       allow list: if false;
       allow create: if signedIn()
         && request.resource.data.by == request.auth.uid
-        && isMember(request.resource.data.gid);
+        && garageDoc(request.resource.data.gid).data.owner == request.auth.uid
+        && request.resource.data.get('role', 'editor') in ['editor', 'viewer'];
       allow delete: if signedIn() && resource.data.by == request.auth.uid;
     }
   }

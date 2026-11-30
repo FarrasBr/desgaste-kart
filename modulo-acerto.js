@@ -7,7 +7,68 @@
   var K0 = KARTS[0].id;
   var MODELO = window.ACERTO_MODELO;
   var CAMPOS = MODELO.filter(function (l) { return l.t === "field"; });
-  var state = { drafts: {}, pending: {}, origemPendente: {}, acertoLog: [], kartAtivo: K0 };
+  var CAMPO = {};
+  CAMPOS.forEach(function (f) { CAMPO[f.key] = f; });
+  /* Unidades: o valor é guardado como foi digitado ("95") e a unidade do modelo
+     aparece ao mostrar e exportar ("95cm"). Só vale para valores numéricos;
+     textos como "_(desconhecido)_" ou "95cm" já digitado ficam como estão. */
+  var NUMERO = "[~≈]?\\s*[-+]?\\d+(?:[.,]\\d+)?";
+  function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function comMedida(f, v) {
+    if (v == null || v === "" || !f || !f.un) return v;
+    var s = String(v).trim();
+    if (!new RegExp("^" + NUMERO + "$").test(s)) return v;
+    return s + (f.un.length > 2 ? " " : "") + f.un;
+  }
+  // Posição: grava "3" e mostra/exporta "Posição 3"
+  function comUnidade(f, v) {
+    if (f && f.posicoes && v != null && /^\d+$/.test(String(v).trim())) return "Posição " + String(v).trim();
+    return comMedida(f, v);
+  }
+  // "95cm" vindo de um arquivo volta a ser "95"; "Posição 3" volta a ser "3"
+  function semUnidade(f, v) {
+    if (v && f && f.posicoes) {
+      var p = /^posi[cç][aã]o\s*(\d+)$/i.exec(String(v).trim());
+      return p ? p[1] : v;
+    }
+    if (!v || !f || !f.un) return v;
+    var m = new RegExp("^(" + NUMERO + ")\\s*" + escRe(f.un) + "$", "i").exec(String(v).trim());
+    return m ? m[1] : v;
+  }
+  /* Barra de torção (ON/OFF + texto): o modelo e o estado ficam juntos,
+     "Nylon - OFF", como no "_(Modelo - ON/OFF)_" do arquivo. Escolher ON/OFF não apaga o texto. */
+  function separarOnOff(v) {
+    var s = v == null ? "" : String(v).trim();
+    var m = /^(.*?)(?:\s*-\s*|\s+|^)(ON|OFF)$/i.exec(s);
+    return m ? { texto: m[1].trim(), estado: m[2].toUpperCase() } : { texto: s, estado: "" };
+  }
+  function juntarOnOff(texto, estado) {
+    texto = String(texto || "").trim();
+    var v = texto && estado ? texto + " - " + estado : texto || estado;
+    return v || null;
+  }
+  // a dica do campo é a observação sem a unidade: "cm - Até o tanque" -> "Até o tanque"
+  function dicaDe(f) {
+    var o = f.obs || "";
+    if (f.un && o.toLowerCase() === f.un.toLowerCase()) return "";
+    if (f.un && o.toLowerCase().indexOf(f.un.toLowerCase() + " - ") === 0) return o.slice(f.un.length + 3);
+    return o;
+  }
+  function limparArquivo(s) {
+    return String(s || "").replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g, " ").trim().slice(0, 30);
+  }
+  function cleanKart(k) {
+    if (!k || !k.id || !String(k.nome || "").trim()) return null;
+    var nome = String(k.nome).trim().slice(0, 40);
+    return { id: String(k.id), nome: nome, arquivo: limparArquivo(k.arquivo || nome) || "Kart", aposentado: !!k.aposentado };
+  }
+  (function () {
+    var base = KARTS.map(cleanKart).filter(Boolean);
+    KARTS.length = 0;
+    base.forEach(function (k) { KARTS.push(k); });
+  })();
+  function kartsAtivos() { return KARTS.filter(function (k) { return !k.aposentado; }); }
+  var state = { karts: KARTS, drafts: {}, pending: {}, origemPendente: {}, acertoLog: [], kartAtivo: K0 };
   var impPend = null;
   var resetFlag = {};
   var api = {};
@@ -129,7 +190,9 @@
             if (l.t === "blank") return "";
             if (l.t === "line") return l.text;
             var v = acerto[l.key];
-            return " ".repeat(l.indent) + (l.bullet ? "- " : "") + l.label + ":" + (v != null && v !== "" ? " " + v : "");
+            // campo vazio sai com a observação do modelo, igual ao arquivo em branco
+            var resto = v != null && v !== "" ? " " + comUnidade(l, v) : l.obs ? " _(" + l.obs + ")_" : "";
+            return " ".repeat(l.indent) + (l.bullet ? "- " : "") + l.label + ":" + resto;
           }).join("\r\n") + "\r\n"; // os arquivos de acerto usam quebra de linha do Windows
         }
 
@@ -160,6 +223,13 @@
     var d = null, pad0 = acertoPadrao();
     try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
     if (d && typeof d === "object") {
+      if (Array.isArray(d.karts)) {
+        var lista = d.karts.map(cleanKart).filter(Boolean);
+        if (lista.some(function (k) { return !k.aposentado; })) {
+          KARTS.length = 0;
+          lista.forEach(function (k) { KARTS.push(k); });
+        }
+      }
       if (Array.isArray(d.acertoLog)) state.acertoLog = d.acertoLog.map(cleanLogEntry).filter(Boolean);
       if (isKart(d.kartAtivo)) state.kartAtivo = d.kartAtivo;
       KARTS.forEach(function (k) {
@@ -175,6 +245,10 @@
       var last = logSorted(k.id)[0];
       state.drafts[k.id] = last ? cleanAcerto(last.acerto) : acertoPadrao();
     });
+    garantirAtivo();
+  }
+  function garantirAtivo() {
+    if (!kartsAtivos().some(function (k) { return k.id === state.kartAtivo; })) state.kartAtivo = kartsAtivos()[0].id;
   }
   function persist() {
     try {
@@ -225,7 +299,7 @@
 
         function renderKartTabs() {
           var cur = state.kartAtivo;
-          $("a-karts").innerHTML = KARTS.map(function (k) {
+          $("a-karts").innerHTML = kartsAtivos().map(function (k) {
             return '<button type="button" role="tab" data-akart="' + esc(k.id) + '" aria-selected="' + (k.id === cur ? "true" : "false") + '"' +
               (isDirty(k.id) ? ' class="dirty"' : "") + ">" + esc(k.nome) + "</button>";
           }).join("");
@@ -239,16 +313,37 @@
               var v = a[n.field.key];
               if (n.field.tipo === "onoff" || n.field.tipo === "onoff-texto") {
                 var comTexto = n.field.tipo === "onoff-texto";
+                var partes = comTexto ? separarOnOff(v) : { texto: "", estado: v };
                 return '<div class="onoff' + (comTexto ? " comtexto" : "") + '"><span class="lbl">' + esc(n.field.label) + '</span><div class="seg" role="group" aria-label="' + esc(n.field.label) + '">' +
                   ["ON", "OFF"].map(function (o) {
-                    return '<button type="button" data-onoff="' + esc(n.field.key) + '" data-val="' + o + '" aria-pressed="' + (v === o ? "true" : "false") + '">' + o + "</button>";
+                    return '<button type="button" data-onoff="' + esc(n.field.key) + '" data-val="' + o + '" aria-pressed="' + (partes.estado === o ? "true" : "false") + '">' + o + "</button>";
                   }).join("") + "</div>" +
-                  (comTexto ? '<input type="text" data-key="' + esc(n.field.key) + '" autocomplete="off" placeholder="Ou digite (ex.: Nylon)" aria-label="' + esc(n.field.label) + '" value="' + esc(v === "ON" || v === "OFF" || v == null ? "" : v) + '" />' : "") +
+                  (comTexto ? '<input type="text" data-key="' + esc(n.field.key) + '" autocomplete="off" placeholder="Modelo (ex.: Nylon)" aria-label="Modelo da ' + esc(n.field.label) + '" value="' + esc(partes.texto) + '" />' : "") +
                   "</div>";
               }
+              if (n.field.tipo === "posicao") {
+                var ops = ['<option value="">—</option>'];
+                for (var pi = 1; pi <= n.field.posicoes; pi++)
+                  ops.push('<option value="' + pi + '"' + (String(v) === String(pi) ? " selected" : "") + ">Posição " + pi + "</option>");
+                // valor antigo fora das opções continua aparecendo, para não sumir
+                if (v != null && v !== "" && !/^\d+$/.test(String(v)) || (/^\d+$/.test(String(v)) && (+v < 1 || +v > n.field.posicoes)))
+                  ops.push('<option value="' + esc(v) + '" selected>' + esc(v) + "</option>");
+                return "<label>" + esc(n.field.label) + '<select data-key="' + esc(n.field.key) + '">' + ops.join("") + "</select></label>";
+              }
+              var dica = n.field.un ? dicaDe(n.field) : n.field.obs;
               return '<label>' + esc(n.field.label) +
-                '<input type="text" data-key="' + esc(n.field.key) + '" autocomplete="off" value="' + esc(v == null ? "" : v) + '" /></label>';
+                (n.field.un ? '<span class="com-un">' : "") +
+                '<input type="text" data-key="' + esc(n.field.key) + '" autocomplete="off"' +
+                (n.field.un ? ' inputmode="decimal"' : "") +
+                (dica ? ' placeholder="' + esc(dica) + '"' : "") +
+                ' value="' + esc(v == null ? "" : v) + '" />' +
+                (n.field.un ? '<span class="un" aria-hidden="true">' + esc(n.field.un) + "</span></span>" : "") +
+                "</label>";
             }
+            // Só os títulos com "#" do modelo abrem e fecham; grupos como "- Direita:" ficam sempre visíveis.
+            if (n.lv === 4)
+              return '<div class="grupo"><div class="grupo-t">' + esc(n.title) + '</div><div class="kids">' +
+                n.kids.map(node).join("") + "</div></div>";
             return '<details class="lv' + n.lv + (n.lv === 1 ? " card" : "") + '" data-path="' + esc(n.path) + '"' +
               (openSet[n.path] ? " open" : "") + "><summary>" + esc(n.title) + '</summary><div class="kids">' +
               n.kids.map(node).join("") + "</div></details>";
@@ -338,6 +433,12 @@
             } else if (l.t === "field") {
               if (!l.indent) grp = null;
               campos[heads.join("|") + "|" + (l.indent ? grp + "|" : "") + normLabel(l.label)] = l;
+              // onde o campo ficava em modelos antigos
+              (l.antigos || []).forEach(function (a) {
+                var segs = a.map(normLabel);
+                campos[segs.join("|")] = l;
+                grupos[segs.slice(0, -1).join("|")] = true;
+              });
             }
           });
           return { campos: campos, grupos: grupos };
@@ -367,6 +468,9 @@
               else if (MD_INDEX.grupos[sec + label] && !valor) { grp = label; return; }
             }
             if (!f) { estranhas.push(raw.trim()); return; }
+            // a observação do modelo em branco ("_(mm)_") não é um valor
+            if (f.obs && valor === "_(" + f.obs + ")_") valor = "";
+            valor = semUnidade(f, valor);
             if (f.tipo !== "texto" && /^(on|off)$/i.test(valor)) valor = valor.toUpperCase();
             if (f.tipo === "onoff" && valor && valor !== "ON" && valor !== "OFF") estranhas.push(raw.trim());
             acerto[f.key] = valor || null;
@@ -383,7 +487,7 @@
         function detectKart(nome) {
           var partes = String(nome).replace(/\.[^.]+$/, "").split(" - ");
           var fim = normLabel(partes[partes.length - 1]);
-          var k = KARTS.filter(function (x) { return normLabel(x.arquivo) === fim; })[0];
+          var k = kartsAtivos().filter(function (x) { return normLabel(x.arquivo) === fim; })[0];
           return k ? k.id : state.kartAtivo;
         }
         function onAcertoFile(file) {
@@ -415,7 +519,7 @@
           if (r.estranhas.length) html += '<p class="imp-av">Linhas para conferir: ' + esc(r.estranhas.join("; ")) + ".</p>";
           if (isDirty(k)) html += '<p class="imp-av">As alterações não salvas deste kart serão substituídas.</p>';
           $("a-imp-info").innerHTML = html;
-          $("a-imp-karts").innerHTML = KARTS.map(function (x) {
+          $("a-imp-karts").innerHTML = kartsAtivos().map(function (x) {
             return '<button type="button" data-impkart="' + esc(x.id) + '" aria-pressed="' + (x.id === k ? "true" : "false") + '">' + esc(x.nome) + "</button>";
           }).join("");
           $("a-imp").hidden = false;
@@ -442,6 +546,7 @@
 
         /* ---------- log do acerto ---------- */
         function renderLog() {
+          renderKartsCfg();
           var k = state.kartAtivo;
           $("a-log-title").textContent = "Alterações · " + kartNome(k);
           var list = logSorted(k);
@@ -449,10 +554,10 @@
             $("a-log").innerHTML = '<p class="empty">Nenhuma alteração salva ainda.</p>';
             return;
           }
-          function val(v) { return v == null || v === "" ? "vazio" : v; }
+          function val(v, k) { return v == null || v === "" ? "vazio" : comUnidade(CAMPO[k], v); }
           $("a-log").innerHTML = '<ul class="slist">' + list.map(function (e) {
             var ch = e.mudancas.map(function (m) {
-              return '<span class="log-ch">' + esc(TREE.paths[m.key] || m.key) + ": <s>" + esc(val(m.de)) + "</s> → <b>" + esc(val(m.para)) + "</b></span>";
+              return '<span class="log-ch">' + esc(TREE.paths[m.key] || m.key) + ": <s>" + esc(val(m.de, m.key)) + "</s> → <b>" + esc(val(m.para, m.key)) + "</b></span>";
             }).join("");
             return '<li class="srow"><div class="sinfo"><span class="sname">' + fmtDateTime(e.ts) +
               (e.tipo === "redefinir" ? '<span class="log-tag">Redefinido</span>' : "") +
@@ -463,7 +568,81 @@
         }
 
         
+  /* ---------- gerenciar karts ----------
+     Kart com dados só pode ser aposentado: excluir nunca apaga acerto, log ou stints. */
+  function kartEmUso(id) {
+    return logSorted(id).length > 0 || !!state.pending[id] ||
+      (state.drafts[id] && diffAcerto(acertoPadrao(), state.drafts[id]).length > 0) ||
+      !!(api.kartEmStints && api.kartEmStints(id));
+  }
+  function renderKartsCfg() {
+    var ativos = kartsAtivos().length;
+    $("k-list").innerHTML = '<ul class="slist">' + KARTS.map(function (k) {
+      var uso = kartEmUso(k.id), ultimo = !k.aposentado && ativos === 1;
+      return '<li class="srow"><div class="sinfo"><span class="sname">' + esc(k.nome) +
+        (k.aposentado ? ' <span class="badge retired">Aposentado</span>' : "") + "</span>" +
+        '<span class="smeta">Arquivo: ' + esc(k.arquivo) + (uso ? " · tem dados, não pode ser excluído" : "") + "</span></div>" +
+        '<div class="sctl"><button type="button" class="ghost" data-kact="ret" data-id="' + esc(k.id) + '"' + (ultimo ? " disabled" : "") + ">" +
+        (k.aposentado ? "Reativar" : "Aposentar") + "</button>" +
+        '<button type="button" class="del" data-kact="del" data-id="' + esc(k.id) + '"' + (uso || ultimo ? " disabled" : "") + ">Excluir</button></div></li>";
+    }).join("") + "</ul>";
+  }
+  function depoisKart() {
+    garantirAtivo();
+    persist();
+    avisarNuvem();
+    renderAcerto();
+    renderLog();
+  }
+  function addKart() {
+    var nome = $("k-nome").value.trim(), arq = limparArquivo($("k-arq").value) || limparArquivo(nome.split(" ")[0]);
+    $("k-msg").textContent = "";
+    if (!nome) { $("k-msg").textContent = "Informe o nome do kart."; return; }
+    var repetido = KARTS.some(function (k) {
+      return normLabel(k.nome) === normLabel(nome) || normLabel(k.arquivo) === normLabel(arq);
+    });
+    if (repetido) { $("k-msg").textContent = "Já existe um kart com esse nome ou nome de arquivo."; return; }
+    var k = cleanKart({ id: "kart-" + uid(), nome: nome, arquivo: arq });
+    KARTS.push(k);
+    state.drafts[k.id] = acertoPadrao();
+    state.kartAtivo = k.id;
+    $("k-nome").value = "";
+    $("k-arq").value = "";
+    depoisKart();
+    toast("Kart adicionado.");
+  }
+  function onKartLista(e) {
+    var b = e.target.closest("button[data-kact]");
+    if (!b || b.disabled) return;
+    var id = b.getAttribute("data-id"), k = KARTS.filter(function (x) { return x.id === id; })[0];
+    if (!k) return;
+    if (b.getAttribute("data-kact") === "ret") {
+      k.aposentado = !k.aposentado;
+      depoisKart();
+      toast(k.aposentado ? "Kart aposentado." : "Kart reativado.");
+      return;
+    }
+    if (kartEmUso(id)) return;
+    if (b.getAttribute("data-armed") !== "1") {
+      b.setAttribute("data-armed", "1");
+      b.textContent = "Confirmar";
+      setTimeout(function () {
+        if (b.isConnected) { b.removeAttribute("data-armed"); b.textContent = "Excluir"; }
+      }, 3000);
+      return;
+    }
+    KARTS.splice(KARTS.indexOf(k), 1);
+    delete state.drafts[id];
+    delete state.pending[id];
+    delete state.origemPendente[id];
+    depoisKart();
+    toast("Kart excluído.");
+  }
+
   function bind() {
+    $("k-add").addEventListener("click", addKart);
+    $("k-list").addEventListener("click", onKartLista);
+    $("a-karts-cfg").addEventListener("toggle", renderKartsCfg);
     $("a-karts").addEventListener("click", function (e) {
       var b = e.target.closest("button[data-akart]");
       if (!b) return;
@@ -476,9 +655,12 @@
       var k = e.target.getAttribute && e.target.getAttribute("data-key");
       if (!k) return;
       var v = e.target.value;
-      workAcerto()[k] = v.trim() === "" ? null : v;
       var box = e.target.closest(".onoff");
-      if (box) box.querySelectorAll("button[data-val]").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+      if (box) {
+        // texto do modelo: mantém o ON/OFF escolhido
+        var marcado = box.querySelector('button[aria-pressed="true"]');
+        workAcerto()[k] = juntarOnOff(v, marcado ? marcado.getAttribute("data-val") : "");
+      } else workAcerto()[k] = v.trim() === "" ? null : v;
       afterAcertoInput();
     });
     $("a-form").addEventListener("click", function (e) {
@@ -486,12 +668,13 @@
       if (!b) return;
       var k = b.getAttribute("data-onoff"), v = b.getAttribute("data-val");
       var a = workAcerto();
-      a[k] = a[k] === v ? null : v;
-      b.parentNode.querySelectorAll("button").forEach(function (x) {
-        x.setAttribute("aria-pressed", a[k] === x.getAttribute("data-val") ? "true" : "false");
-      });
       var txt = b.closest(".onoff").querySelector("input[data-key]");
-      if (txt) txt.value = "";
+      var atual = txt ? separarOnOff(a[k]).estado : a[k];
+      var novo = atual === v ? "" : v; // tocar no já marcado desmarca
+      a[k] = txt ? juntarOnOff(txt.value, novo) : novo || null;
+      b.parentNode.querySelectorAll("button").forEach(function (x) {
+        x.setAttribute("aria-pressed", novo === x.getAttribute("data-val") ? "true" : "false");
+      });
       afterAcertoInput();
     });
     $("a-form").addEventListener("toggle", function (e) {
@@ -526,6 +709,7 @@
 
   /* ---------- usado pela aba Pneus e pelo backup ---------- */
   api.KARTS = KARTS;
+  api.kartsAtivos = kartsAtivos;
   api.kartNome = kartNome;
   api.nowIso = nowIso;
   api.toLocalInput = toLocalInput;
@@ -545,11 +729,12 @@
     return e ? cleanAcerto(e.acerto) : null;
   };
   api.backup = function () {
-    return { acertos_salvos: state.drafts, acerto_log: logSorted().reverse() };
+    return { karts: KARTS, acertos_salvos: state.drafts, acerto_log: logSorted().reverse() };
   };
   api.ler = function (x) {
     x = x || {};
     return {
+      karts: (Array.isArray(x.karts) ? x.karts : []).map(cleanKart).filter(Boolean),
       salvos: x.acertos_salvos || {},
       log: (Array.isArray(x.acerto_log) ? x.acerto_log : []).map(cleanLogEntry).filter(Boolean),
     };
@@ -559,6 +744,10 @@
     state.acertoLog.forEach(function (e) { map[e.id] = e; });
     x.log.forEach(function (e) { map[e.id] = e; });
     state.acertoLog = Object.keys(map).map(function (k) { return map[k]; });
+    (x.karts || []).forEach(function (k) {
+      if (!isKart(k.id)) KARTS.push(k);
+      if (!state.drafts[k.id]) state.drafts[k.id] = acertoPadrao();
+    });
     KARTS.forEach(function (k) {
       var last = logSorted(k.id)[0], salvo = x.salvos[k.id];
       if (last) state.drafts[k.id] = cleanAcerto(last.acerto);
@@ -569,6 +758,10 @@
     renderTudo();
   };
   api.substituir = function (x) {
+    if (x.karts && x.karts.some(function (k) { return !k.aposentado; })) {
+      KARTS.length = 0;
+      x.karts.forEach(function (k) { KARTS.push(k); });
+    }
     state.acertoLog = x.log.slice();
     state.pending = {};
     state.origemPendente = {};
@@ -576,6 +769,7 @@
       var last = logSorted(k.id)[0], salvo = x.salvos[k.id];
       state.drafts[k.id] = last ? cleanAcerto(last.acerto) : salvo ? cleanAcerto(salvo, acertoPadrao()) : acertoPadrao();
     });
+    garantirAtivo();
     persist();
     avisarNuvem();
     renderTudo();
@@ -592,10 +786,31 @@
     KARTS.forEach(function (k) {
       if (logSorted(k.id).length || diffAcerto(acertoPadrao(), state.drafts[k.id]).length) salvos[k.id] = state.drafts[k.id];
     });
-    return { log: state.acertoLog, salvos: salvos };
+    return { karts: KARTS, log: state.acertoLog, salvos: salvos };
   };
   // Alterações vindas de outro aparelho. O que está sendo digitado (pendente) não é tocado.
   api.aplicarSync = function (lista) {
+    lista.forEach(function (c) {
+      if (c.col !== "karts") return;
+      var i = -1;
+      KARTS.forEach(function (k, n) { if (k.id === c.id) i = n; });
+      if (c.deleted) {
+        if (i > -1 && KARTS.length > 1) {
+          KARTS.splice(i, 1);
+          delete state.drafts[c.id];
+          delete state.pending[c.id];
+          delete state.origemPendente[c.id];
+        }
+        return;
+      }
+      var kart = cleanKart(c.data);
+      if (!kart) return;
+      if (i > -1) KARTS[i] = kart;
+      else KARTS.push(kart);
+      if (!state.drafts[kart.id]) state.drafts[kart.id] = acertoPadrao();
+    });
+    if (!kartsAtivos().length) KARTS[0].aposentado = false;
+    garantirAtivo();
     lista.forEach(function (c) {
       if (c.col === "acertoLog") {
         state.acertoLog = state.acertoLog.filter(function (e) { return e.id !== c.id; });
