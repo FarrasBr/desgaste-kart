@@ -331,6 +331,32 @@
         color: var(--ink);
         font: 600 15px var(--body);
       }
+      .chip .x {
+        margin-left: 8px;
+        font-weight: 700;
+      }
+      .units-add {
+        display: flex;
+        gap: 8px;
+        margin: 0 0 14px;
+      }
+      .units-add input {
+        flex: 1;
+      }
+      .g-tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 0 0 12px;
+      }
+      .g-tools label {
+        flex: 1 1 160px;
+        margin: 0;
+      }
+      tr.g-grupo td {
+        font-weight: 700;
+        background: var(--soft);
+      }
       .chip[aria-pressed="true"] {
         background: var(--ink);
         color: var(--bg);
@@ -890,7 +916,7 @@
       @media (prefers-reduced-motion: reduce) { .dia-h::before { transition: none; } }
       .dia-t b { display: block; }
       .dia-t span { display: block; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-      .dia-acoes { display: flex; justify-content: flex-end; margin: 8px 0 0; }
+      .dia-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin: 8px 0 0; }
       .srow .sinfo.full { flex-basis: 100%; }
       .faltas { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
       .falta { padding: 1px 7px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 12px; font-weight: 600; }
@@ -901,6 +927,14 @@
       table.lt tr:last-child td { border-bottom: 0; }
       .editdt { margin-bottom: 12px; }
       .editdt label { margin-bottom: 0; }
+      .imp input[type="time"], .log-dt input[type="time"],
+      .imp input[type="date"], .log-dt input[type="date"] {
+        display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 8px 12px;
+        font: 500 16px var(--body); color: var(--ink); background: var(--bg);
+        border: 1px solid var(--line); border-radius: 8px; color-scheme: light dark;
+      }
+      .log-dt { flex-basis: 100%; }
+      .leitura [data-log-del], .leitura [data-log-dt] { display: none !important; }
       .editdt input[type="time"] {
         display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 8px 12px;
         font: 500 16px var(--body); color: var(--ink); background: var(--bg);
@@ -1128,6 +1162,11 @@
           <p class="msg" id="a-imp-msg" role="alert" style="margin: 8px 0 0"></p>
           <div class="imp" id="a-imp" hidden>
             <div id="a-imp-info"></div>
+            <div class="row2">
+              <label>Data do acerto<input type="date" id="a-imp-data" /></label>
+              <label>Hora<input type="time" id="a-imp-hora" /></label>
+            </div>
+            <p class="hint-p" style="margin-top: -4px">A data vem do nome do arquivo. Se for mais antiga que o acerto atual, ele entra só no histórico.</p>
             <div class="lbl" id="lbl-impkart">Importar para</div>
             <div class="seg wide" id="a-imp-karts" role="group" aria-labelledby="lbl-impkart"></div>
             <div class="actions2">
@@ -1144,7 +1183,7 @@
         </div>
         <div class="card" id="a-log-card">
           <div class="card-head"><h2 id="a-log-title">Alterações do acerto</h2></div>
-          <p class="hint-p">Cada vez que você toca em Salvar, as alterações ficam gravadas com data e hora. O botão .md exporta o acerto como estava naquele momento.</p>
+          <p class="hint-p">Cada Salvar fica gravado com data e hora, separado por dia. O acerto atual é sempre o registro mais recente; o .md exporta o acerto como estava naquele momento.</p>
           <div id="a-log"></div>
         </div>
       </section>
@@ -1295,6 +1334,20 @@
               role="group"
               aria-label="Unidades sugeridas"
             ></div>
+            <div class="units-add" id="s-units-add" hidden>
+              <input
+                type="text"
+                id="s-newunit"
+                maxlength="12"
+                autocomplete="off"
+                placeholder="Nova unidade (ex.: Galões)"
+                aria-label="Nova unidade"
+              />
+              <button type="button" class="ghost" id="s-newunit-add">Adicionar</button>
+            </div>
+            <p>
+              <button type="button" class="ghost" id="s-units-edit">Editar unidades</button>
+            </p>
             <p class="msg" id="s-msg" role="alert"></p>
             <button type="button" class="primary" id="s-add">
               Adicionar item
@@ -1315,6 +1368,21 @@
                 </button>
               </div>
             </div>
+            <div class="g-tools">
+              <label
+                >Classe
+                <select id="g-filter"></select>
+              </label>
+              <label
+                >Ordenar por
+                <select id="g-sort">
+                  <option value="classe">Classe</option>
+                  <option value="nome">Nome (A–Z)</option>
+                  <option value="nome-desc">Nome (Z–A)</option>
+                  <option value="manual">Ordem da lista</option>
+                </select>
+              </label>
+            </div>
             <div class="scroll" id="g-list"></div>
           </div>
 
@@ -1323,23 +1391,25 @@
               <h2 id="g-form-title">Novo equipamento</h2>
             </div>
             <label
+              >Classe
+              <input
+                type="text"
+                id="g-ident"
+                maxlength="30"
+                autocomplete="off"
+                list="g-classes"
+                placeholder="Ex.: Corneta"
+              />
+              <datalist id="g-classes"></datalist>
+            </label>
+            <label
               >Nome
               <input
                 type="text"
                 id="g-name"
                 maxlength="40"
                 autocomplete="off"
-                placeholder="Ex.: Carburador"
-              />
-            </label>
-            <label
-              >Identificador
-              <input
-                type="text"
-                id="g-ident"
-                maxlength="30"
-                autocomplete="off"
-                placeholder="Opcional"
+                placeholder="Ex.: Chuva"
               />
             </label>
             <label
@@ -1539,6 +1609,9 @@
           showRetiredMotors: false,
           showRetiredSets: false,
           retiredSets: [],
+          units: null,
+          gfilter: "",
+          gsort: "classe",
           cycles: [],
           tires: [],
           sview: "cons",
@@ -1652,6 +1725,7 @@
           if (Array.isArray(d.retiredSets)) {
             out.retiredSets = d.retiredSets.map(String);
           }
+          if (Array.isArray(d.units)) out.units = cleanUnits(d.units);
           if (Array.isArray(d.stock)) {
             out.stock = d.stock
               .filter(function (i) {
@@ -1723,6 +1797,7 @@
             if (typeof sd.showRetiredMotors === "boolean") state.showRetiredMotors = sd.showRetiredMotors;
             if (typeof sd.showRetiredSets === "boolean") state.showRetiredSets = sd.showRetiredSets;
             if (sd.retiredSets) state.retiredSets = sd.retiredSets;
+            if (sd.units) state.units = sd.units;
             if (sd.weightCfg) state.weightCfg = sd.weightCfg;
             if (sd.weightSim) state.weightSim = sd.weightSim;
 
@@ -1732,6 +1807,9 @@
               state.tab = d.tab;
             if (d.sview === "cons" || d.sview === "equip")
               state.sview = d.sview;
+            if (typeof d.gfilter === "string") state.gfilter = d.gfilter;
+            if (["classe", "nome", "nome-desc", "manual"].indexOf(d.gsort) > -1)
+              state.gsort = d.gsort;
             if (
               typeof d.lastBackup === "string" &&
               /^\d{4}-\d{2}-\d{2}$/.test(d.lastBackup)
@@ -2530,7 +2608,8 @@
             return '<details class="dia" data-dia-key="' + g.key + '"' + (aberto ? " open" : "") + ">" +
               '<summary class="dia-h"><span class="dia-t"><b>' + fmtDate(g.key) + "</b><span>" +
               n + " stint" + (n > 1 ? "s" : "") + " · " + (c ? diaTexto(c) : "Pista e ambiente não registrados") + "</span></span></summary>" +
-              '<div class="dia-acoes"><button type="button" class="ghost" data-dia="' + g.key + '">Editar dia</button></div>' +
+              '<div class="dia-acoes"><button type="button" class="ghost" data-diacsv="' + g.key + '">Exportar dia (.csv)</button>' +
+              '<button type="button" class="ghost" data-dia="' + g.key + '">Editar dia</button></div>' +
               '<ul class="slist">' + g.itens.map(function (s) { return row(s, !!ultimo && s.id === ultimo.id); }).join("") + "</ul></details>";
           }).join("");
         }
@@ -2698,6 +2777,7 @@
         }
 
         function renderOil() {
+          if (window.KartAcerto.atualizarOpcoes) window.KartAcerto.atualizarOpcoes();
           $("m-manage").textContent = manageMotors ? "Concluir" : "Editar lista";
           
           var host = $("o-list");
@@ -3052,10 +3132,41 @@
           );
         }
 
+        function cleanUnits(arr) {
+          var seen = {},
+            out = [];
+          arr.forEach(function (u) {
+            u = String(u == null ? "" : u).trim().slice(0, 12);
+            var k = u.toLowerCase();
+            if (u && !seen[k]) {
+              seen[k] = 1;
+              out.push(u);
+            }
+          });
+          return out;
+        }
+        // Lista editável de unidades. Enquanto não foi editada (null), usa as padrões.
+        function baseUnits() {
+          return Array.isArray(state.units) ? state.units : DEFAULT_UNITS;
+        }
+        function unitInUse(u) {
+          var k = String(u).toLowerCase();
+          return state.stock.filter(function (i) {
+            return String(i.unit).toLowerCase() === k;
+          });
+        }
+        // Unidade nova digitada num item entra na lista.
+        function rememberUnit(u) {
+          var k = String(u).toLowerCase();
+          var lst = baseUnits();
+          if (lst.some(function (x) { return x.toLowerCase() === k; })) return;
+          state.units = cleanUnits(lst.concat([u]));
+        }
+        var editUnits = false;
         function unitList() {
           var seen = {},
             out = [];
-          DEFAULT_UNITS.concat(
+          baseUnits().concat(
             state.stock.map(function (i) {
               return i.unit;
             }),
@@ -3069,15 +3180,18 @@
           return out;
         }
         function unitChipsHtml(inEditor) {
+          var apagar = !inEditor && editUnits;
           return unitList()
             .map(function (u) {
               return (
                 '<button type="button" class="chip"' +
                 (inEditor ? ' data-sact="uchip"' : "") +
+                (apagar ? ' data-udel="' + esc(u) + '" aria-label="Excluir unidade ' + esc(u) + '"' : "") +
                 ' data-unit="' +
                 esc(u) +
                 '">' +
                 esc(u) +
+                (apagar ? '<span class="x" aria-hidden="true">✕</span>' : "") +
                 "</button>"
               );
             })
@@ -3183,6 +3297,9 @@
             html ||
             '<li class="empty">Nenhum consumível cadastrado. Adicione um abaixo.</li>';
           $("s-units").innerHTML = unitChipsHtml(false);
+          $("s-units").setAttribute("aria-label", editUnits ? "Toque numa unidade para excluir" : "Unidades sugeridas");
+          $("s-units-add").hidden = !editUnits;
+          $("s-units-edit").textContent = editUnits ? "Concluir unidades" : "Editar unidades";
           $("s-manage").textContent = manageStock ? "Concluir" : "Editar lista";
           if (editItemId) {
             var n2 = list.querySelector(".se-name"),
@@ -3238,6 +3355,7 @@
           var changed = name !== it.name || unit !== it.unit;
           it.name = name;
           it.unit = unit;
+          rememberUnit(unit);
           editItemId = null;
           if (changed) save();
           renderStock();
@@ -3316,6 +3434,7 @@
             $("s-name").focus();
             return;
           }
+          rememberUnit(unit);
           state.stock.push({
             id: uid(),
             name: name,
@@ -3331,33 +3450,83 @@
           toast(name + " adicionado ao estoque.");
         }
 
+        function cmpTxt(a, b) {
+          return String(a || "").localeCompare(String(b || ""), "pt-BR", { numeric: true, sensitivity: "base" });
+        }
         function renderGear() {
+          if (window.KartAcerto.atualizarOpcoes) window.KartAcerto.atualizarOpcoes();
           $("g-manage").textContent = manageGear ? "Concluir" : "Editar lista";
           var gs = state.gear;
+          var classes = classesEquip();
+          $("g-classes").innerHTML = classes.map(function (c) {
+            return '<option value="' + esc(c) + '"></option>';
+          }).join("");
+          // filtro por classe (some a classe que não existe mais)
+          var semClasse = gs.some(function (g) { return !String(g.ident || "").trim(); });
+          if (state.gfilter && state.gfilter !== "__sem" && classes.indexOf(state.gfilter) < 0) state.gfilter = "";
+          if (state.gfilter === "__sem" && !semClasse) state.gfilter = "";
+          $("g-filter").innerHTML =
+            '<option value="">Todas (' + gs.length + ")</option>" +
+            classes.map(function (c) {
+              var n = gs.filter(function (g) { return String(g.ident || "").trim() === c; }).length;
+              return '<option value="' + esc(c) + '"' + (c === state.gfilter ? " selected" : "") + ">" + esc(c) + " (" + n + ")</option>";
+            }).join("") +
+            (semClasse ? '<option value="__sem"' + (state.gfilter === "__sem" ? " selected" : "") + ">Sem classe</option>" : "");
+          $("g-sort").value = state.gsort;
           if (!gs.length) {
             $("g-list").innerHTML =
               '<p class="empty">Nenhum equipamento cadastrado. Adicione um abaixo.</p>';
             return;
           }
-          var rows = gs
-            .map(function (g, idx) {
-              var orderBtns = manageGear 
-                ? '<button type="button" class="btn-order" data-gact="up" data-idx="' + idx + '"' + (idx === 0 ? ' disabled' : '') + '>▲</button>' +
-                  '<button type="button" class="btn-order" data-gact="down" data-idx="' + idx + '"' + (idx === gs.length - 1 ? ' disabled' : '') + '>▼</button>'
+          var vis = gs
+            .map(function (g, idx) { return { g: g, idx: idx }; })
+            .filter(function (o) {
+              var c = String(o.g.ident || "").trim();
+              if (!state.gfilter) return true;
+              if (state.gfilter === "__sem") return !c;
+              return c === state.gfilter;
+            });
+          if (state.gsort === "classe") {
+            vis.sort(function (a, b) {
+              var ca = String(a.g.ident || "").trim(), cb = String(b.g.ident || "").trim();
+              if (!ca !== !cb) return ca ? -1 : 1; // sem classe por último
+              return cmpTxt(ca, cb) || cmpTxt(a.g.name, b.g.name);
+            });
+          } else if (state.gsort === "nome" || state.gsort === "nome-desc") {
+            var s = state.gsort === "nome" ? 1 : -1;
+            vis.sort(function (a, b) { return s * cmpTxt(a.g.name, b.g.name) || cmpTxt(a.g.ident, b.g.ident); });
+          }
+          // ▲▼ só fazem sentido na ordem da lista, sem filtro
+          var podeMover = manageGear && state.gsort === "manual" && !state.gfilter;
+          var grupo = null;
+          var rows = vis
+            .map(function (o) {
+              var g = o.g, idx = o.idx;
+              var cab = "";
+              if (state.gsort === "classe" && !state.gfilter) {
+                var c = String(g.ident || "").trim() || "Sem classe";
+                if (c !== grupo) {
+                  grupo = c;
+                  cab = '<tr class="g-grupo"><td colspan="3">' + esc(c) + "</td></tr>";
+                }
+              }
+              var orderBtns = podeMover
+                ? '<button type="button" class="btn-order" data-gact="up" data-idx="' + idx + '"' + (idx === 0 ? ' disabled' : '') + ' aria-label="Subir">▲</button>' +
+                  '<button type="button" class="btn-order" data-gact="down" data-idx="' + idx + '"' + (idx === gs.length - 1 ? ' disabled' : '') + ' aria-label="Descer">▼</button>'
                 : '';
-                
-              var toolsRow = manageGear 
+              var toolsRow = manageGear
                 ? '<button type="button" class="ghost" data-gedit="' + esc(g.id) + '" aria-label="Editar equipamento">Editar</button>' +
                   '<button type="button" class="del" data-kind="gear" data-id="' + esc(g.id) + '" aria-label="Apagar equipamento">Apagar</button>'
                 : '';
-
+              var porClasse = state.gsort === "classe" && !state.gfilter;
               return (
+                cab +
                 "<tr" +
                 (g.id === editGearId ? ' class="editing"' : "") +
-                "><td>" +
+                ">" +
+                (porClasse ? "" : "<td>" + (g.ident ? esc(g.ident) : "—") + "</td>") +
+                "<td>" +
                 esc(g.name) +
-                "</td><td>" +
-                (g.ident ? esc(g.ident) : "—") +
                 '</td><td class="wrapok">' +
                 esc(g.obs) +
                 '</td><td><div class="row-actions">' +
@@ -3365,12 +3534,33 @@
               );
             })
             .join("");
+          var porClasse2 = state.gsort === "classe" && !state.gfilter;
+          var aviso = manageGear && !podeMover
+            ? '<p class="hint-p">Para mudar a ordem com ▲▼, escolha “Ordem da lista” e a classe “Todas”.</p>'
+            : "";
           $("g-list").innerHTML =
-            "<table><thead><tr><th>Equipamento</th><th>Identificador</th><th>Obs</th><th></th></tr></thead><tbody>" +
-            rows +
+            aviso +
+            "<table><thead><tr>" + (porClasse2 ? "" : "<th>Classe</th>") +
+            "<th>Equipamento</th><th>Obs</th><th></th></tr></thead><tbody>" +
+            (rows || '<tr><td colspan="4" class="empty">Nenhum item nesta classe.</td></tr>') +
             "</tbody></table>";
         }
 
+        // Classe do equipamento (ex.: Corneta). Fica no campo "ident", o mesmo de antes,
+        // para não mudar o formato dos dados na nuvem e nos backups.
+        function classesEquip() {
+          var vistas = {}, out = [];
+          state.gear.forEach(function (g) {
+            var c = String(g.ident || "").trim(), k = c.toLowerCase();
+            if (c && !vistas[k]) { vistas[k] = 1; out.push(c); }
+          });
+          return out.sort(function (a, b) { return a.localeCompare(b, "pt-BR"); });
+        }
+        // "corneta" vira "Corneta" se essa classe já existe, para não duplicar
+        function classeExistente(c) {
+          var achada = classesEquip().filter(function (x) { return x.toLowerCase() === c.toLowerCase(); })[0];
+          return achada || c;
+        }
         function resetGearForm() {
           editGearId = null;
           $("g-name").value = "";
@@ -3398,14 +3588,14 @@
           renderGear();
           var t = $("g-form-title");
           if (t.scrollIntoView) t.scrollIntoView({ block: "center" });
-          $("g-name").focus();
+          $("g-ident").focus();
         }
 
         function addGear() {
           var msg = $("g-msg");
           msg.textContent = "";
           var name = $("g-name").value.trim(),
-            ident = $("g-ident").value.trim(),
+            ident = classeExistente($("g-ident").value.trim()),
             obs = $("g-obs").value.trim();
           if (!name) {
             msg.textContent = "Informe o nome do equipamento.";
@@ -3422,7 +3612,7 @@
             })
           ) {
             msg.textContent =
-              "Já existe um equipamento com esse nome e identificador.";
+              "Já existe um equipamento com esse nome nesta classe.";
             return;
           }
           if (editGearId) {
@@ -3446,7 +3636,7 @@
           $("g-ident").value = "";
           $("g-obs").value = "";
           renderGear();
-          toast(name + (ident ? " " + ident : "") + " adicionado.");
+          toast(name + (ident ? " (" + ident + ")" : "") + " adicionado.");
         }
 
         /* ---------- peso e balanceamento ---------- */
@@ -3672,9 +3862,46 @@
           return Math.round(n * 10000) / 10000;
         }
 
-        function buildCsv(kind) {
+        // dia (AAAA-MM-DD) opcional: só os stints daquele dia
+        function buildCsv(kind, dia) {
           var lines;
-          if (kind === "tires") {
+          function nCsv(v) { return isNum(v) ? csvNum(v) : ""; }
+          if (kind === "tires" && dia) {
+            /* Exportação de um dia (modelo do usuário): asfalto e ambiente no topo,
+               uma linha por stint. A pressão geral preenche os pneus sem valor. */
+            var cd = dias[dia] || {};
+            var cabDia = ["Data", "Hora", "Kart", "Marca", "Jogo", "Voltas"];
+            WHEELS.forEach(function (w) { cabDia.push("Saída " + w.id + " (psi)"); });
+            WHEELS.forEach(function (w) { cabDia.push("Chegada " + w.id + " (psi)"); });
+            WHEELS.forEach(function (w) {
+              TEMP_PONTOS.forEach(function (x) { cabDia.push("Temp " + w.id + " " + x.curto + " (°C)"); });
+            });
+            cabDia.push("Obs");
+            lines = ["Temp asfalto (°C);" + nCsv(cd.pista_c), "Temp ambiente (°C);" + nCsv(cd.ambiente_c), cabDia.join(";")];
+            stintsRecentes().reverse().filter(function (s) {
+              return s.timestamp.slice(0, 10) === dia;
+            }).forEach(function (s) {
+              var l = [
+                fmtDate(dia),
+                s.semHora ? "" : window.KartAcerto.fmtDateTime(s.timestamp).slice(11),
+                s.kart ? csvText(window.KartAcerto.kartNome(s.kart)) : "",
+                s.brand ? csvText(s.brand) : "",
+                s.brand && isNum(s.set) ? csvText(setLabel(s.brand, s.set)) : "",
+                isNum(s.laps) ? s.laps : "",
+              ];
+              ["saida", "chegada"].forEach(function (m) {
+                WHEELS.forEach(function (w) {
+                  var v = s.pressao_psi[m][w.id];
+                  l.push(nCsv(isNum(v) ? v : geral(s, m)));
+                });
+              });
+              WHEELS.forEach(function (w) {
+                TEMP_PONTOS.forEach(function (x) { l.push(nCsv(s.temp_chegada_c[w.id][x.id])); });
+              });
+              l.push(csvText(s.obs || ""));
+              lines.push(l.join(";"));
+            });
+          } else if (kind === "tires") {
             var cab = ["Data", "Hora", "Kart", "Marca", "Jogo", "Voltas", "Pressão antiga (psi)", "Saída geral (psi)", "Chegada geral (psi)"];
             WHEELS.forEach(function (w) { cab.push("Saída " + w.id + " (psi)"); });
             WHEELS.forEach(function (w) { cab.push("Chegada " + w.id + " (psi)"); });
@@ -3683,7 +3910,6 @@
             });
             cab.push("Temp pista (°C)", "Temp ambiente (°C)", "Obs");
             lines = [cab.join(";")];
-            function nCsv(v) { return isNum(v) ? csvNum(v) : ""; }
             stintsRecentes().reverse().forEach(function (s) {
               var dk = s.timestamp.slice(0, 10), c = dias[dk] || {};
               var l = [
@@ -3779,7 +4005,7 @@
               );
             });
           } else if (kind === "gear") {
-            lines = ["Equipamento;Identificador;Observação"];
+            lines = ["Equipamento;Classe;Observação"];
             state.gear.forEach(function (g) {
               lines.push(
                 [csvText(g.name), csvText(g.ident), csvText(g.obs)].join(";"),
@@ -3814,7 +4040,7 @@
           });
         }
 
-        function exportCsv(kind) {
+        function exportCsv(kind, dia) {
           var empty = {
             tires: !todosStints().length,
             oil: !state.cycles.length,
@@ -3832,9 +4058,9 @@
               stock: "estoque-",
               gear: "equipamentos-",
             }[kind] +
-            todayIso() +
+            (dia || todayIso()) +
             ".csv";
-          saveFile(name, buildCsv(kind), "text/csv;charset=utf-8")
+          saveFile(name, buildCsv(kind, dia), "text/csv;charset=utf-8")
             .then(function () {
               toast("Arquivo " + name + " gerado. Veja a pasta Downloads.");
             })
@@ -3859,6 +4085,7 @@
             showRetiredMotors: state.showRetiredMotors,
             showRetiredSets: state.showRetiredSets,
             retiredSets: state.retiredSets,
+            units: state.units,
             weightCfg: state.weightCfg,
             weightSim: state.weightSim,
             stints: stints,
@@ -4033,6 +4260,7 @@
             state.gear = s.gear || [];
             if (s.motors && s.motors.length) state.motors = s.motors;
             if (s.retiredSets) state.retiredSets = s.retiredSets;
+            if (s.units) state.units = s.units;
             if (s.weightCfg) state.weightCfg = s.weightCfg;
             if (s.weightSim) state.weightSim = s.weightSim;
             report = "Dados substituídos pelo conteúdo do backup.";
@@ -4053,6 +4281,7 @@
             (s.retiredSets || []).forEach(function (rSet) {
                if (state.retiredSets.indexOf(rSet) === -1) state.retiredSets.push(rSet);
             });
+            (s.units || []).forEach(rememberUnit);
             if (s.weightCfg) state.weightCfg = s.weightCfg;
             if (s.weightSim) state.weightSim = s.weightSim;
             report =
@@ -4173,6 +4402,13 @@
           return todosStints().some(function (s) { return s.kart === id; });
         };
         window.KartAcerto.onChange = renderFormKart;
+        window.KartAcerto.fonte = function () {
+          return {
+            gear: state.gear,
+            motores: state.motors.filter(function (m) { return !m.retired; }).map(mName),
+          };
+        };
+        window.KartAcerto.atualizarOpcoes();
         $("o-date").value = todayIso();
         $("m-show-retired").checked = !!state.showRetiredMotors;
         $("t-show-retired").checked = !!state.showRetiredSets;
@@ -4316,7 +4552,55 @@
         });
         $("s-units").addEventListener("click", function (e) {
           var b = e.target.closest("button");
-          if (b) $("s-unit").value = b.dataset.unit;
+          if (!b) return;
+          if (b.dataset.udel) {
+            var u = b.dataset.udel,
+              uso = unitInUse(u);
+            if (uso.length) {
+              toast(
+                "“" + u + "” está em uso por: " +
+                  uso.map(function (i) { return i.name; }).join(", ") +
+                  ". Troque a unidade desses itens antes de excluir.",
+              );
+              return;
+            }
+            var k = u.toLowerCase();
+            state.units = baseUnits().filter(function (x) {
+              return x.toLowerCase() !== k;
+            });
+            save();
+            renderStock();
+            toast("Unidade “" + u + "” excluída.");
+            return;
+          }
+          $("s-unit").value = b.dataset.unit;
+        });
+        $("s-units-edit").addEventListener("click", function () {
+          editUnits = !editUnits;
+          renderStock();
+          if (editUnits) $("s-newunit").focus();
+        });
+        function addNewUnit() {
+          var u = $("s-newunit").value.trim();
+          if (!u) {
+            $("s-newunit").focus();
+            return;
+          }
+          var k = u.toLowerCase();
+          if (unitList().some(function (x) { return x.toLowerCase() === k; })) {
+            toast("A unidade “" + u + "” já existe.");
+            return;
+          }
+          rememberUnit(u);
+          save();
+          $("s-newunit").value = "";
+          renderStock();
+          $("s-newunit").focus();
+          toast("Unidade “" + u + "” adicionada.");
+        }
+        $("s-newunit-add").addEventListener("click", addNewUnit);
+        $("s-newunit").addEventListener("keydown", function (e) {
+          if (e.key === "Enter") addNewUnit();
         });
         $("s-add").addEventListener("click", addStock);
         ["s-name", "s-unit", "s-qty"].forEach(function (id) {
@@ -4325,6 +4609,16 @@
           });
         });
         $("g-add").addEventListener("click", addGear);
+        $("g-filter").addEventListener("change", function () {
+          state.gfilter = this.value;
+          save();
+          renderGear();
+        });
+        $("g-sort").addEventListener("change", function () {
+          state.gsort = this.value;
+          save();
+          renderGear();
+        });
         $("g-cancel").addEventListener("click", function () {
           resetGearForm();
           renderGear();
@@ -4398,6 +4692,11 @@
           if (k) diasAbertos[k] = e.target.open;
         }, true);
         $("t-hist").addEventListener("click", function (e) {
+          var csvDia = e.target.closest("[data-diacsv]");
+          if (csvDia) {
+            exportCsv("tires", csvDia.dataset.diacsv);
+            return;
+          }
           var d = e.target.closest("[data-dia]");
           if (d) {
             diaEdit = d.dataset.dia;
@@ -4583,6 +4882,7 @@
             put("retiredSets", k, { key: k }, null);
           });
           put("config", "weightCfg", state.weightCfg, null);
+          if (Array.isArray(state.units)) put("config", "units", { list: state.units }, null);
           return out;
         }
         function sanitizeOne(col, data) {
@@ -4643,6 +4943,8 @@
               if (ch.deleted) {
                 if (idx > -1) state.retiredSets.splice(idx, 1);
               } else if (idx === -1) state.retiredSets.push(id);
+            } else if (col === "config" && id === "units" && !ch.deleted) {
+              if (ch.data && Array.isArray(ch.data.list)) state.units = cleanUnits(ch.data.list);
             } else if (col === "config" && id === "weightCfg" && !ch.deleted) {
               var w = sanitize({ weightCfg: ch.data }).weightCfg;
               if (w) state.weightCfg = w;
@@ -4760,7 +5062,7 @@
         var soLeitura = false;
         var LIVRE_LEITURA =
           "summary,[data-stmd],[data-log-md],#t-export,#o-export,#s-export,#g-export,#b-export," +
-          "#t-show-retired,#m-show-retired,#hmode-seg button,#s-view button,#a-karts button," +
+          "[data-diacsv],#t-show-retired,#m-show-retired,#hmode-seg button,#s-view button,#a-karts button," +
           "#sim-kart,#sim-piloto,#sim-combustivel,#sim-voltas,#sim-alvo,#sim-modo button,#sim-lastros-list input";
         function bloqueado(alvo) {
           if (!soLeitura || !alvo || !alvo.closest) return false;
@@ -4806,6 +5108,7 @@
             state.stock = [];
             state.gear = [];
             state.retiredSets = [];
+            state.units = null;
             state.motors = [];
             stints = [];
             dias = {};

@@ -11,7 +11,14 @@
      F(..., { tipo: "onoff-texto" })  -> botão ON / OFF e também um campo de texto (ex.: "Nylon")
      F(..., { obs: "mm" })            -> observação ou unidade do modelo, o "_(mm)_" do arquivo
      F(..., { posicoes: 5 })          -> seleção de 1 a 5; grava "3" e exporta "Posição 3"
-     F(..., { un: "mm" })             -> unidade: digitar 95 grava "95" e mostra/exporta "95mm"
+     F(..., { fonte: "motores" })     -> escolhe entre os motores ativos da aba Motores
+     Campo de texto cujo rótulo é igual a uma Classe de Equipamentos (ex.: "Corneta")
+     vira uma seleção com os itens dessa classe, sem precisar mudar este arquivo.
+     F(..., { un: "mm" })             -> unidade: digitar 95 grava "95" e mostra/exporta "95mm".
+                                         Campo com unidade só aceita número (pode começar com "~").
+     F(..., { neg: true })            -> número que pode ser negativo (teclado com sinal de menos)
+     F(..., { unAntigas: ["x"] })     -> unidades usadas em arquivos antigos, para importar sem erro
+     F(..., { colado: true })         -> no arquivo em branco a observação vem sem espaço: "Rótulo:_(cm)_"
      F(..., { antigos: [[...]] })     -> caminho do campo em modelos antigos, para importar arquivos velhos
 
    A chave identifica o campo nos dados salvos. Não mude a chave de um campo
@@ -33,6 +40,10 @@
       posicoes: opts.posicoes || 0,
       obs: opts.obs || "",
       un: opts.un || "",
+      fonte: opts.fonte || "",
+      neg: !!opts.neg,
+      unAntigas: opts.unAntigas || [],
+      colado: !!opts.colado,
       antigos: opts.antigos || [],
     };
   }
@@ -59,44 +70,48 @@
       obs: "Modelo - ON/OFF",
       antigos: [["Chassi", "Barra de torção"]],
     }),
-    F("dianteira.altura", "Altura", 0, "", { obs: "Arruelas (Cima/baixo)" }),
+    L("- Altura:"),
+    F("dianteira.altura.cima", "Cima", 2, "", { obs: "Arruela(s)", un: "Arruela(s)" }),
+    F("dianteira.altura.baixo", "Baixo", 2, "", { obs: "Arruela(s)", un: "Arruela(s)" }),
     B,
     L("- Direita:"),
-    F("dianteira.direita.camber", "Cambagem (Camber)", 2, "", { un: "mm", obs: "mm" }),
-    F("dianteira.direita.toe", "Convergência (TOE)", 2, "", { un: "mm", obs: "mm" }),
+    F("dianteira.direita.camber", "Cambagem (Camber)", 2, "", { obs: "mm", un: "mm", neg: true }),
+    F("dianteira.direita.toe", "Convergência (TOE)", 2, "", { obs: "mm", un: "mm", neg: true }),
     F("dianteira.direita.caster", "Caster", 2),
-    F("dianteira.direita.bitola", "Bitola", 2, "", { un: "arruelas", obs: "arruelas" }),
+    F("dianteira.direita.bitola", "Bitola", 2, "", { obs: "Arruela(s)", un: "Arruela(s)", unAntigas: ["arruelas"] }),
     L("- Esquerda:"),
-    F("dianteira.esquerda.camber", "Cambagem (Camber)", 2, "", { un: "mm", obs: "mm" }),
-    F("dianteira.esquerda.toe", "Convergência (TOE)", 2, "", { un: "mm", obs: "mm" }),
+    F("dianteira.esquerda.camber", "Cambagem (Camber)", 2, "", { obs: "mm", un: "mm", neg: true }),
+    F("dianteira.esquerda.toe", "Convergência (TOE)", 2, "", { obs: "mm", un: "mm", neg: true }),
     F("dianteira.esquerda.caster", "Caster", 2),
-    F("dianteira.esquerda.bitola", "Bitola", 2, "", { un: "arruelas", obs: "arruelas" }),
+    F("dianteira.esquerda.bitola", "Bitola", 2, "", { obs: "Arruela(s)", un: "Arruela(s)", unAntigas: ["arruelas"] }),
     L("- Ackermann:"),
     F("dianteira.ackermann.manga", "Manga", 2, "", { obs: "Posição de 1 a 5", posicoes: 5 }),
     F("dianteira.ackermann.coluna", "Coluna", 2, "", { obs: "Posição de 1 a 5", posicoes: 5 }),
     B,
     L("### Traseira"),
     B,
-    F("traseira.bitola", "Bitola", 0, "", { un: "mm", obs: "mm" }),
+    F("traseira.bitola", "Bitola", 0, "", { obs: "cm", un: "cm" }),
     F("traseira.eixo", "Eixo"),
     F("traseira.altura", "Altura", 0, "", { obs: "Posição de 1 a 3", posicoes: 3 }),
     B,
     L("## Banco"),
     B,
-    F("banco.inclinacao", "Inclinação", 0, "", { un: "°", obs: "°" }),
+    F("banco.modelo", "Banco", 0, "", { antigos: [["Chassi", "Banco", "Modelo"]] }),
+    B,
+    F("banco.inclinacao", "Inclinação", 0, "", { obs: "°", un: "°" }),
     L("- Orelha esquerda:"),
-    F("banco.orelha_esquerda.horizontal", "Horizontal", 2, "", { un: "cm", obs: "cm - Até a base do pedal" }),
-    F("banco.orelha_esquerda.vertical", "Vertical", 2, "", { un: "cm", obs: "cm - Até o assoalho" }),
+    F("banco.orelha_esquerda.horizontal", "Horizontal", 2, "", { obs: "cm", un: "cm" }),
+    F("banco.orelha_esquerda.vertical", "Vertical", 2, "", { obs: "cm", un: "cm", colado: true }),
     L("- Orelha direita:"),
-    F("banco.orelha_direita.horizontal", "Horizontal", 2, "", { un: "cm", obs: "cm - Até a base do pedal" }),
-    F("banco.orelha_direita.vertical", "Vertical", 2, "", { un: "cm", obs: "cm - Até o assoalho" }),
+    F("banco.orelha_direita.horizontal", "Horizontal", 2, "", { obs: "cm", un: "cm" }),
+    F("banco.orelha_direita.vertical", "Vertical", 2, "", { obs: "cm", un: "cm" }),
     L("- Centro superior (costas):"),
-    F("banco.centro_superior.horizontal", "Horizontal", 2, "", { un: "cm", obs: "cm - Até o tanque" }),
-    F("banco.centro_superior.vertical", "Vertical", 2, "", { un: "cm", obs: "cm - Até o eixo" }),
+    F("banco.centro_superior.horizontal", "Horizontal", 2, "", { obs: "cm", un: "cm" }),
+    F("banco.centro_superior.vertical", "Vertical", 2, "", { obs: "cm", un: "cm" }),
     L("- Base (Altura):"),
     F("banco.base.horizontal", "Horizontal", 2, "", {
+      obs: "cm",
       un: "cm",
-      obs: "cm - Até o fundo do chassi",
       antigos: [["Chassi", "Banco", "Base (fundo)", "Horizontal"]],
     }),
     B,
@@ -112,7 +127,7 @@
     B,
     L("# Motor"),
     B,
-    F("motor.id", "ID", 0, "Honda GX390 (01)", { semMarcador: true }),
+    F("motor.id", "ID", 0, "Honda GX390 (01)", { semMarcador: true, fonte: "motores" }),
     B,
     F("motor.carburador", "Carburador"),
     F("motor.vela", "Vela"),

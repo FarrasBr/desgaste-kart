@@ -31,9 +31,15 @@
       return p ? p[1] : v;
     }
     if (!v || !f || !f.un) return v;
-    var m = new RegExp("^(" + NUMERO + ")\\s*" + escRe(f.un) + "$", "i").exec(String(v).trim());
-    return m ? m[1] : v;
+    var uns = [f.un].concat(f.unAntigas || []);
+    for (var i = 0; i < uns.length; i++) {
+      var m = new RegExp("^(" + NUMERO + ")\\s*" + escRe(uns[i]) + "$", "i").exec(String(v).trim());
+      if (m) return m[1];
+    }
+    return v;
   }
+  // campo com unidade só aceita número (pode começar com "~")
+  function numeroValido(v) { return v == null || v === "" || new RegExp("^" + NUMERO + "$").test(String(v).trim()); }
   /* Barra de torção (ON/OFF + texto): o modelo e o estado ficam juntos,
      "Nylon - OFF", como no "_(Modelo - ON/OFF)_" do arquivo. Escolher ON/OFF não apaga o texto. */
   function separarOnOff(v) {
@@ -67,7 +73,7 @@
     base.forEach(function (k) { KARTS.push(k); });
   })();
   function kartsAtivos() { return KARTS.filter(function (k) { return !k.aposentado; }); }
-  var state = { karts: KARTS, drafts: {}, pending: {}, origemPendente: {}, acertoLog: [], kartAtivo: K0 };
+  var state = { karts: KARTS, drafts: {}, pending: {}, origemPendente: {}, dataPendente: {}, acertoLog: [], kartAtivo: K0 };
   var impPend = null;
   var resetFlag = {};
   var api = {};
@@ -140,10 +146,15 @@
         function cleanAcerto(src, fill) {
           var a = {};
           src = src && typeof src === "object" ? src : {};
+          var alt = src["dianteira.altura"];
+          if (alt != null && !("dianteira.altura.cima" in src) && !("dianteira.altura.baixo" in src)) {
+            var mA = /^\s*([~≈]?\s*\d+(?:[.,]\d+)?)\s*\/\s*([~≈]?\s*\d+(?:[.,]\d+)?)\s*$/.exec(String(alt));
+            if (mA) src = Object.assign({}, src, { "dianteira.altura.cima": mA[1], "dianteira.altura.baixo": mA[2] });
+          }
           CAMPOS.forEach(function (f) {
             if (Object.prototype.hasOwnProperty.call(src, f.key)) {
               var v = src[f.key];
-              a[f.key] = v == null || String(v).trim() === "" ? null : String(v).trim();
+              a[f.key] = v == null || String(v).trim() === "" ? null : semUnidade(f, String(v).trim());
             } else {
               a[f.key] = fill ? fill[f.key] : null;
             }
@@ -177,6 +188,7 @@
           if (state.pending[k] && !isDirty(k)) {
             delete state.pending[k];
             delete state.origemPendente[k];
+            delete state.dataPendente[k];
           }
           persist();
           renderSaveState();
@@ -189,7 +201,7 @@
             if (l.t === "line") return l.text;
             var v = acerto[l.key];
             // campo vazio sai com a observação do modelo, igual ao arquivo em branco
-            var resto = v != null && v !== "" ? " " + comUnidade(l, v) : l.obs ? " _(" + l.obs + ")_" : "";
+            var resto = v != null && v !== "" ? " " + comUnidade(l, v) : l.obs ? (l.colado ? "" : " ") + "_(" + l.obs + ")_" : "";
             return " ".repeat(l.indent) + (l.bullet ? "- " : "") + l.label + ":" + resto;
           }).join("\r\n") + "\r\n"; // os arquivos de acerto usam quebra de linha do Windows
         }
@@ -235,6 +247,7 @@
         if (d.pending && d.pending[k.id]) {
           state.pending[k.id] = cleanAcerto(d.pending[k.id], pad0);
           if (d.origemPendente && typeof d.origemPendente[k.id] === "string") state.origemPendente[k.id] = d.origemPendente[k.id];
+          if (d.dataPendente && typeof d.dataPendente[k.id] === "string") state.dataPendente[k.id] = d.dataPendente[k.id];
         }
       });
     }
@@ -302,6 +315,32 @@
               (isDirty(k.id) ? ' class="dirty"' : "") + ">" + esc(k.nome) + "</button>";
           }).join("");
         }
+        /* Opções vindas do Estoque: um campo de texto cujo rótulo é igual a uma Classe de
+           Equipamentos (ex.: "Corneta", "Roda" para "Rodas") vira uma seleção com os itens dela.
+           O ID do motor usa os motores ativos da aba Motores. Sempre há "Outro (digitar)…". */
+        function semPlural(s) { return s.length > 3 && /s$/.test(s) ? s.slice(0, -1) : s; }
+        function opcoesDe(f) {
+          if (!api.fonte || (f.tipo !== "texto" && f.tipo !== "onoff-texto") || f.un) return null;
+          var src = api.fonte();
+          if (f.fonte === "motores") return src.motores.length ? src.motores : null;
+          var alvo = semPlural(normLabel(f.label));
+          var lista = [];
+          src.gear.forEach(function (g) {
+            var nome = String(g.name || "").trim();
+            if (nome && semPlural(normLabel(g.ident || "")) === alvo && lista.indexOf(nome) < 0) lista.push(nome);
+          });
+          return lista.length ? lista : null;
+        }
+        function selectOpcoes(f, v, ops, rotulo) {
+          var atual = v == null ? "" : String(v);
+          var html = '<option value="">—</option>' + ops.map(function (o) {
+            return '<option value="' + esc(o) + '"' + (o === atual ? " selected" : "") + ">" + esc(o) + "</option>";
+          }).join("");
+          // valor que não está mais no Estoque continua aparecendo, para não sumir
+          if (atual && ops.indexOf(atual) < 0) html += '<option value="' + esc(atual) + '" selected>' + esc(atual) + "</option>";
+          html += '<option value="__outro">Outro (digitar)…</option>';
+          return '<select data-key="' + esc(f.key) + '" aria-label="' + esc(rotulo) + '">' + html + "</select>";
+        }
         function renderAcerto() {
           var a = viewAcerto();
           $("a-note").textContent = "Acerto atual do " + kartNome(state.kartAtivo) + ". Altere os campos e toque em Salvar; só então a alteração vai para o log.";
@@ -316,7 +355,9 @@
                   ["ON", "OFF"].map(function (o) {
                     return '<button type="button" data-onoff="' + esc(n.field.key) + '" data-val="' + o + '" aria-pressed="' + (partes.estado === o ? "true" : "false") + '">' + o + "</button>";
                   }).join("") + "</div>" +
-                  (comTexto ? '<input type="text" data-key="' + esc(n.field.key) + '" autocomplete="off" placeholder="Modelo (ex.: Nylon)" aria-label="Modelo da ' + esc(n.field.label) + '" value="' + esc(partes.texto) + '" />' : "") +
+                  (!comTexto ? "" : opcoesDe(n.field)
+                    ? selectOpcoes(n.field, partes.texto, opcoesDe(n.field), "Modelo da " + n.field.label)
+                    : '<input type="text" data-key="' + esc(n.field.key) + '" autocomplete="off" placeholder="Modelo (ex.: Nylon)" aria-label="Modelo da ' + esc(n.field.label) + '" value="' + esc(partes.texto) + '" />') +
                   "</div>";
               }
               if (n.field.tipo === "posicao") {
@@ -328,11 +369,13 @@
                   ops.push('<option value="' + esc(v) + '" selected>' + esc(v) + "</option>");
                 return "<label>" + esc(n.field.label) + '<select data-key="' + esc(n.field.key) + '">' + ops.join("") + "</select></label>";
               }
+              var opcoes = opcoesDe(n.field);
+              if (opcoes) return "<label>" + esc(n.field.label) + selectOpcoes(n.field, v, opcoes, n.field.label) + "</label>";
               var dica = n.field.un ? dicaDe(n.field) : n.field.obs;
               return '<label>' + esc(n.field.label) +
                 (n.field.un ? '<span class="com-un">' : "") +
                 '<input type="text" data-key="' + esc(n.field.key) + '" autocomplete="off"' +
-                (n.field.un ? ' inputmode="decimal"' : "") +
+                (n.field.un && !n.field.neg ? ' inputmode="decimal"' : "") +
                 (dica ? ' placeholder="' + esc(dica) + '"' : "") +
                 ' value="' + esc(v == null ? "" : v) + '" />' +
                 (n.field.un ? '<span class="un" aria-hidden="true">' + esc(n.field.un) + "</span></span>" : "") +
@@ -359,15 +402,30 @@
         }
 
         /* ---------- Salvar / Descartar / Redefinir ---------- */
+        // O acerto atual de um kart é sempre o registro mais recente do log.
+        function atualizarAtual(k) {
+          var last = logSorted(k)[0];
+          if (last) state.drafts[k] = cleanAcerto(last.acerto);
+        }
         function saveAcerto() {
           var k = state.kartAtivo;
           if (!isDirty(k)) { delete state.pending[k]; renderSaveState(); return; }
           var novo = cleanAcerto(state.pending[k]);
           var muds = diffAcerto(state.drafts[k], novo);
+          var ruins = muds.filter(function (mu) { return CAMPO[mu.key] && CAMPO[mu.key].un && !numeroValido(mu.para); });
+          if (ruins.length) {
+            ruins.forEach(function (mu) {
+              var el = document.querySelector('#a-form input[data-key="' + mu.key + '"]');
+              if (el) el.classList.add("bad");
+            });
+            toast("Use só números em: " + ruins.map(function (mu) { return TREE.paths[mu.key] || mu.key; }).join("; ") + ".");
+            return;
+          }
           var redef = !!resetFlag[k] && diffAcerto(acertoPadrao(), novo).length === 0;
+          var ts = state.dataPendente[k] || nowIso();
           state.acertoLog.push({
             id: uid(),
-            ts: nowIso(),
+            ts: ts,
             kart: k,
             tipo: state.origemPendente[k] ? "importado" : redef ? "redefinir" : "alteracao",
             arquivo: state.origemPendente[k] || null,
@@ -375,19 +433,25 @@
             acerto: novo,
           });
           state.drafts[k] = cleanAcerto(novo);
+          atualizarAtual(k); // um arquivo antigo entra no histórico sem trocar o acerto atual
+          var antigo = diffAcerto(state.drafts[k], novo).length > 0;
           delete state.pending[k];
           delete state.origemPendente[k];
+          delete state.dataPendente[k];
           delete resetFlag[k];
           persist();
           avisarNuvem();
           renderAcerto();
           renderLog();
-          toast("Acerto salvo (" + muds.length + " alteração" + (muds.length > 1 ? "ões" : "") + ").");
+          toast(antigo
+            ? "Salvo como registro de " + fmtDateTime(ts) + ". O acerto atual continua o mais recente."
+            : "Acerto salvo (" + muds.length + " alteração" + (muds.length > 1 ? "ões" : "") + ").");
         }
         function discardAcerto() {
           var k = state.kartAtivo;
           delete state.pending[k];
           delete state.origemPendente[k];
+          delete state.dataPendente[k];
           delete resetFlag[k];
           persist();
           renderAcerto();
@@ -397,6 +461,7 @@
           var k = state.kartAtivo;
           state.pending[k] = acertoPadrao();
           delete state.origemPendente[k];
+          delete state.dataPendente[k];
           resetFlag[k] = true;
           if (!isDirty(k)) {
             delete state.pending[k];
@@ -502,6 +567,9 @@
             }
             r.nome = file.name;
             r.kart = detectKart(file.name);
+            var dm = /(\d{4})[_-](\d{2})[_-](\d{2})/.exec(file.name);
+            $("a-imp-data").value = dm ? dm[1] + "-" + dm[2] + "-" + dm[3] : hoje();
+            $("a-imp-hora").value = dm ? "00:00" : toLocalInput(new Date()).slice(11);
             impPend = r;
             renderImp();
           };
@@ -531,10 +599,13 @@
           delete resetFlag[k];
           state.pending[k] = cleanAcerto(r.acerto);
           state.origemPendente[k] = r.nome;
+          var dImp = $("a-imp-data").value;
+          state.dataPendente[k] = dImp ? localInputToIso(dImp + "T" + ($("a-imp-hora").value || "00:00")) : nowIso();
           var mudou = isDirty(k);
           if (!mudou) {
             delete state.pending[k];
             delete state.origemPendente[k];
+            delete state.dataPendente[k];
           }
           persist();
           renderAcerto();
@@ -552,17 +623,70 @@
             $("a-log").innerHTML = '<p class="empty">Nenhuma alteração salva ainda.</p>';
             return;
           }
-          function val(v, k) { return v == null || v === "" ? "vazio" : comUnidade(CAMPO[k], v); }
-          $("a-log").innerHTML = '<ul class="slist">' + list.map(function (e) {
-            var ch = e.mudancas.map(function (m) {
-              return '<span class="log-ch">' + esc(TREE.paths[m.key] || m.key) + ": <s>" + esc(val(m.de, m.key)) + "</s> → <b>" + esc(val(m.para, m.key)) + "</b></span>";
-            }).join("");
-            return '<li class="srow"><div class="sinfo"><span class="sname">' + fmtDateTime(e.ts) +
+          function val(v, key) { return v == null || v === "" ? "vazio" : comUnidade(CAMPO[key], v); }
+          // O que mudou é calculado contra o registro anterior no tempo; assim continua certo
+          // depois de apagar um registro ou mudar a data de outro.
+          var vazio = {};
+          CAMPOS.forEach(function (f) { vazio[f.key] = null; });
+          function linha(e, i) {
+            var anterior = list[i + 1] ? list[i + 1].acerto : vazio;
+            var ch = diffAcerto(anterior, e.acerto).map(function (mu) {
+              return '<span class="log-ch">' + esc(TREE.paths[mu.key] || mu.key) + ": <s>" + esc(val(mu.de, mu.key)) + "</s> → <b>" + esc(val(mu.para, mu.key)) + "</b></span>";
+            }).join("") || '<span class="log-ch">Sem diferença do registro anterior.</span>';
+            var data = logEditData === e.id
+              ? '<div class="row2 log-dt"><label>Data<input type="date" id="log-data" value="' + e.ts.slice(0, 10) + '" /></label>' +
+                '<label>Hora<input type="time" id="log-hora" value="' + fmtDateTime(e.ts).slice(11) + '" /></label></div>' +
+                '<div class="sctl"><button type="button" class="primary" data-log-dtok="' + esc(e.id) + '">Salvar data</button>' +
+                '<button type="button" class="ghost" data-log-dtno="1">Cancelar</button></div>'
+              : "";
+            return '<li class="srow"><div class="sinfo full"><span class="sname">' + fmtDateTime(e.ts).slice(11) +
               (e.tipo === "redefinir" ? '<span class="log-tag">Redefinido</span>' : "") +
               (e.tipo === "importado" ? '<span class="log-tag">Importado</span>' : "") + "</span>" +
-              (e.arquivo ? '<span class="smeta">' + esc(e.arquivo) + "</span>" : "") + ch + "</div>" +
-              '<div class="sctl"><button type="button" class="ghost" data-log-md="' + esc(e.id) + '">.md</button></div></li>';
-          }).join("") + "</ul>";
+              (e.arquivo ? '<span class="smeta">' + esc(e.arquivo) + "</span>" : "") + ch + "</div>" + data +
+              (logEditData === e.id ? "" :
+                '<div class="sctl"><button type="button" class="ghost" data-log-md="' + esc(e.id) + '">.md</button>' +
+                '<button type="button" class="ghost" data-log-dt="' + esc(e.id) + '">Mudar data</button>' +
+                '<button type="button" class="del" data-log-del="' + esc(e.id) + '">Apagar</button></div>') +
+              "</li>";
+          }
+          var grupos = [], porDia = {};
+          list.forEach(function (e, i) {
+            var key = e.ts.slice(0, 10);
+            if (!porDia[key]) grupos.push(porDia[key] = { key: key, itens: [] });
+            porDia[key].itens.push(linha(e, i));
+          });
+          $("a-log").innerHTML = grupos.map(function (g, gi) {
+            var aberto = g.key in logDiasAbertos ? logDiasAbertos[g.key] : gi === 0;
+            var n = g.itens.length;
+            return '<details class="dia" data-logdia="' + g.key + '"' + (aberto ? " open" : "") + ">" +
+              '<summary class="dia-h"><span class="dia-t"><b>' + fmtDia(g.key) + "</b><span>" + n + " alteraç" + (n > 1 ? "ões" : "ão") + "</span></span></summary>" +
+              '<ul class="slist">' + g.itens.join("") + "</ul></details>";
+          }).join("");
+        }
+        var logDiasAbertos = {}; // dia -> aberto/fechado (só nesta sessão)
+        var logEditData = null;  // registro com a data sendo editada
+        function depoisDoLog(k, msg) {
+          atualizarAtual(k);
+          persist();
+          avisarNuvem();
+          if (!$("a-form").contains(document.activeElement)) renderAcerto();
+          renderLog();
+          if (msg) toast(msg);
+        }
+        function apagarLog(id) {
+          var e = state.acertoLog.filter(function (x) { return x.id === id; })[0];
+          if (!e) return;
+          state.acertoLog = state.acertoLog.filter(function (x) { return x.id !== id; });
+          depoisDoLog(e.kart, "Registro de " + fmtDateTime(e.ts) + " apagado.");
+        }
+        function salvarDataLog(id) {
+          var e = state.acertoLog.filter(function (x) { return x.id === id; })[0];
+          var d = $("log-data").value, h = $("log-hora").value;
+          if (!e || !d || !h) { toast("Informe a data e a hora."); return; }
+          e.ts = localInputToIso(d + "T" + h);
+          logEditData = null;
+          logDiasAbertos[e.ts.slice(0, 10)] = true;
+          depoisDoLog(e.kart, "Data alterada para " + fmtDateTime(e.ts) + ".");
         }
 
         
@@ -653,6 +777,22 @@
       var k = e.target.getAttribute && e.target.getAttribute("data-key");
       if (!k) return;
       var v = e.target.value;
+      if (v === "__outro") {
+        var campo = document.createElement("input");
+        campo.type = "text";
+        campo.setAttribute("data-key", k);
+        campo.setAttribute("autocomplete", "off");
+        campo.setAttribute("aria-label", e.target.getAttribute("aria-label") || "");
+        campo.placeholder = "Digite";
+        e.target.replaceWith(campo);
+        campo.focus();
+        return;
+      }
+      if (CAMPO[k] && CAMPO[k].un && e.target.tagName === "INPUT") {
+        var limpo = v.replace(/[^0-9,.\-+~≈]/g, "");
+        if (limpo !== v) e.target.value = v = limpo;
+        e.target.classList.remove("bad");
+      }
       var box = e.target.closest(".onoff");
       if (box) {
         // texto do modelo: mantém o ON/OFF escolhido
@@ -666,7 +806,7 @@
       if (!b) return;
       var k = b.getAttribute("data-onoff"), v = b.getAttribute("data-val");
       var a = workAcerto();
-      var txt = b.closest(".onoff").querySelector("input[data-key]");
+      var txt = b.closest(".onoff").querySelector("[data-key]");
       var atual = txt ? separarOnOff(a[k]).estado : a[k];
       var novo = atual === v ? "" : v; // tocar no já marcado desmarca
       a[k] = txt ? juntarOnOff(txt.value, novo) : novo || null;
@@ -695,7 +835,33 @@
     });
     $("a-imp-ok").addEventListener("click", applyAcertoImport);
     $("a-imp-cancel").addEventListener("click", function () { impPend = null; $("a-imp").hidden = true; });
+    $("a-log").addEventListener("toggle", function (e) {
+      var d = e.target.getAttribute && e.target.getAttribute("data-logdia");
+      if (d) logDiasAbertos[d] = e.target.open;
+    }, true);
+    var armado = null;
     $("a-log").addEventListener("click", function (e) {
+      var del = e.target.closest("button[data-log-del]");
+      if (del) {
+        // apagar pede um segundo toque para confirmar
+        if (armado !== del.dataset.logDel) {
+          armado = del.dataset.logDel;
+          del.dataset.armed = "1";
+          del.textContent = "Confirmar";
+          setTimeout(function () {
+            if (armado === del.dataset.logDel && del.isConnected) { armado = null; del.dataset.armed = "0"; del.textContent = "Apagar"; }
+          }, 3000);
+          return;
+        }
+        armado = null;
+        apagarLog(del.dataset.logDel);
+        return;
+      }
+      var dt = e.target.closest("button[data-log-dt]");
+      if (dt) { logEditData = dt.dataset.logDt; renderLog(); return; }
+      var ok = e.target.closest("button[data-log-dtok]");
+      if (ok) { salvarDataLog(ok.dataset.logDtok); return; }
+      if (e.target.closest("button[data-log-dtno]")) { logEditData = null; renderLog(); return; }
       var b = e.target.closest("button[data-log-md]");
       if (!b) return;
       var en = state.acertoLog.filter(function (x) { return x.id === b.getAttribute("data-log-md"); })[0];
@@ -763,6 +929,7 @@
     state.acertoLog = x.log.slice();
     state.pending = {};
     state.origemPendente = {};
+    state.dataPendente = {};
     KARTS.forEach(function (k) {
       var last = logSorted(k.id)[0], salvo = x.salvos[k.id];
       state.drafts[k.id] = last ? cleanAcerto(last.acerto) : salvo ? cleanAcerto(salvo, acertoPadrao()) : acertoPadrao();
@@ -771,6 +938,10 @@
     persist();
     avisarNuvem();
     renderTudo();
+  };
+  // chamado quando Equipamentos ou Motores mudam (não atrapalha quem está digitando)
+  api.atualizarOpcoes = function () {
+    if (!$("a-form").contains(document.activeElement)) renderAcerto();
   };
   api.temDados = function () {
     return state.acertoLog.length > 0 || KARTS.some(function (k) {
