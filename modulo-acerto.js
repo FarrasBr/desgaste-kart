@@ -128,11 +128,15 @@
           if (isNaN(d)) return String(iso);
           return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
         }
-        // Mesmo padrão dos arquivos: "Acerto - 2026_11_21 - Praga.md"
+        // "Acerto - 2026_11_21 (14_30) - Praga.md": com o horário, para vários acertos no mesmo dia
         function mdName(kart, iso) {
           var k = KARTS.filter(function (x) { return x.id === kart; })[0];
           var nome = k ? k.arquivo : kart ? String(kart).replace(/[\\/:*?"<>|]/g, "") : "";
-          return "Acerto - " + String(iso).slice(0, 10).replace(/-/g, "_") + (nome ? " - " + nome : "") + ".md";
+          var d = new Date(iso);
+          var quando = isNaN(d)
+            ? String(iso).slice(0, 10).replace(/-/g, "_")
+            : toLocalInput(d).replace(/-/g, "_").replace(/T(\d{2}):(\d{2})/, " ($1_$2)");
+          return "Acerto - " + quando + (nome ? " - " + nome : "") + ".md";
         }
         function hoje() { return nowIso().slice(0, 10); }
         function fmtDia(key) { return key.slice(8, 10) + "/" + key.slice(5, 7) + "/" + key.slice(0, 4); }
@@ -567,9 +571,10 @@
             }
             r.nome = file.name;
             r.kart = detectKart(file.name);
-            var dm = /(\d{4})[_-](\d{2})[_-](\d{2})/.exec(file.name);
+            // data e, se houver, horário do nome: "Acerto - 2026_11_28 (14_30) - Praga.md"
+            var dm = /(\d{4})[_-](\d{2})[_-](\d{2})(?:\s*\((\d{2})[_:h](\d{2})\))?/.exec(file.name);
             $("a-imp-data").value = dm ? dm[1] + "-" + dm[2] + "-" + dm[3] : hoje();
-            $("a-imp-hora").value = dm ? "00:00" : toLocalInput(new Date()).slice(11);
+            $("a-imp-hora").value = dm ? (dm[4] ? dm[4] + ":" + dm[5] : "00:00") : toLocalInput(new Date()).slice(11);
             impPend = r;
             renderImp();
           };

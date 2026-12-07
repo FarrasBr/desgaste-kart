@@ -4051,15 +4051,17 @@
             toast("Ainda não há registros para exportar.");
             return;
           }
-          var name =
-            {
-              tires: "stints-",
-              oil: "motores-",
-              stock: "estoque-",
-              gear: "equipamentos-",
-            }[kind] +
-            (dia || todayIso()) +
-            ".csv";
+          // o dia exportado sai como "2026_11_28 - Temperaturas.csv"
+          var name = dia
+            ? dia.replace(/-/g, "_") + " - Temperaturas.csv"
+            : {
+                tires: "stints-",
+                oil: "motores-",
+                stock: "estoque-",
+                gear: "equipamentos-",
+              }[kind] +
+              todayIso() +
+              ".csv";
           saveFile(name, buildCsv(kind, dia), "text/csv;charset=utf-8")
             .then(function () {
               toast("Arquivo " + name + " gerado. Veja a pasta Downloads.");
